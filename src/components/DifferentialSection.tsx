@@ -13,7 +13,9 @@ const DifferentialSection = () => {
     <section className="section-padding bg-sage-soft">
       <div className="max-w-4xl mx-auto text-center">
         <h2 className="text-3xl md:text-5xl font-heading font-bold text-foreground mb-4">
-          Não é apenas carinho. É <span className="text-gradient">preparo técnico.</span>
+          Não é apenas carinho.
+          <br />
+          É <span className="text-gradient">preparo técnico.</span>
         </h2>
         <p className="text-muted-foreground mb-12">
           Ela não é "apenas uma cuidadora" — é uma pet sitter com base veterinária.
