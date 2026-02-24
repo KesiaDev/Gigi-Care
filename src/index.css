@@ -6,48 +6,47 @@
 
 @layer base {
   :root {
-    --background: 35 30% 96%;
-    --foreground: 220 20% 20%;
+    --background: 33 63% 93%;
+    --foreground: 219 22% 26%;
 
-    --card: 35 25% 98%;
-    --card-foreground: 220 20% 20%;
+    --card: 33 60% 96%;
+    --card-foreground: 219 22% 26%;
 
-    --popover: 35 25% 98%;
-    --popover-foreground: 220 20% 20%;
+    --popover: 33 60% 96%;
+    --popover-foreground: 219 22% 26%;
 
-    --primary: 150 20% 45%;
-    --primary-foreground: 35 30% 98%;
+    --primary: 219 22% 26%;
+    --primary-foreground: 33 63% 93%;
 
-    --secondary: 350 25% 88%;
-    --secondary-foreground: 350 30% 30%;
+    --secondary: 35 15% 62%;
+    --secondary-foreground: 219 22% 20%;
 
-    --muted: 35 20% 92%;
-    --muted-foreground: 220 10% 45%;
+    --muted: 22 5% 69%;
+    --muted-foreground: 219 15% 40%;
 
-    --accent: 270 25% 82%;
-    --accent-foreground: 270 30% 25%;
+    --accent: 35 15% 62%;
+    --accent-foreground: 219 22% 20%;
 
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 35 20% 88%;
-    --input: 35 20% 88%;
-    --ring: 150 20% 45%;
+    --border: 22 8% 82%;
+    --input: 22 8% 82%;
+    --ring: 219 22% 26%;
 
     --radius: 1rem;
 
-    --sage: 150 20% 45%;
-    --sage-light: 150 25% 92%;
-    --rose: 350 30% 85%;
-    --rose-light: 350 25% 95%;
-    --lavender: 270 25% 82%;
-    --lavender-light: 270 20% 94%;
-    --beige: 35 30% 96%;
-    --beige-warm: 35 35% 90%;
-    --blue-gray: 210 15% 55%;
-    --blue-gray-light: 210 15% 92%;
-    --golden: 40 70% 55%;
-
+    --sage: 219 22% 26%;
+    --sage-light: 33 40% 90%;
+    --rose: 22 5% 69%;
+    --rose-light: 33 50% 95%;
+    --lavender: 35 15% 62%;
+    --lavender-light: 35 20% 90%;
+    --beige: 33 63% 93%;
+    --beige-warm: 33 45% 88%;
+    --blue-gray: 22 5% 69%;
+    --blue-gray-light: 22 8% 90%;
+    --golden: 35 15% 62%;
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
     --sidebar-primary: 240 5.9% 10%;
