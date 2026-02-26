@@ -1,4 +1,5 @@
 import { Instagram } from "lucide-react";
+import { Link } from "react-router-dom";
 
 const FooterSection = () => {
   return (
@@ -29,9 +30,15 @@ const FooterSection = () => {
         </div>
 
         <p className="text-primary-foreground/50 text-sm mb-2">📍 Londrina - PR</p>
-        <p className="text-primary-foreground/40 text-xs">
+        <p className="text-primary-foreground/40 text-xs mb-4">
           Feito com amor para cães e gatos 💛
         </p>
+        <Link
+          to="/admin/login"
+          className="text-primary-foreground/20 text-[10px] hover:text-primary-foreground/40 transition-colors"
+        >
+          Área restrita
+        </Link>
       </div>
     </footer>
   );
