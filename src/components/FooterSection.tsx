@@ -35,9 +35,9 @@ const FooterSection = () => {
         </p>
         <Link
           to="/admin/login"
-          className="text-primary-foreground/20 text-[10px] hover:text-primary-foreground/40 transition-colors"
+          className="text-primary-foreground/50 text-xs hover:text-primary-foreground/70 transition-colors underline"
         >
-          Área restrita
+          Acesso Adm
         </Link>
       </div>
     </footer>
