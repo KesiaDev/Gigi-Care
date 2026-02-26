@@ -6,6 +6,7 @@ import ProfessionalDifferentialSection from "@/components/ProfessionalDifferenti
 import WhyPetSitterSection from "@/components/WhyPetSitterSection";
 import TestimonialsSection from "@/components/TestimonialsSection";
 import ProtocolSection from "@/components/ProtocolSection";
+import TechShowcaseSection from "@/components/TechShowcaseSection";
 import DifferentialSection from "@/components/DifferentialSection";
 import GallerySection from "@/components/GallerySection";
 import VideoSection from "@/components/VideoSection";
@@ -25,6 +26,7 @@ const Index = () => {
       <WhyPetSitterSection />
       <TestimonialsSection />
       <ProtocolSection />
+      <TechShowcaseSection />
       <DifferentialSection />
       <GallerySection />
       <VideoSection />
