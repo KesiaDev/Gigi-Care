@@ -5,7 +5,7 @@ const cards = [
   { icon: GraduationCap, title: "Conhecimento veterinário", color: "bg-sage-soft text-sage" },
   { icon: Dog, title: "Experiência com cães", color: "bg-rose-soft text-secondary-foreground" },
   { icon: Cat, title: "Especial cuidado com gatos", color: "bg-lavender-soft text-accent-foreground" },
-  { icon: Pill, title: "Administração de medicamentos", color: "bg-blue-gray-soft text-blue-gray" },
+  { icon: Pill, title: "Administração de medicamentos", color: "bg-blue-gray-soft text-foreground" },
 ];
 
 const AboutSection = () => {
