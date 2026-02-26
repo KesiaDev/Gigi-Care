@@ -16,6 +16,12 @@ const tagColors: Record<string, string> = {
   "filhote": "bg-blue-100 text-blue-700",
 };
 
+const samplePets = [
+  { id: "exemplo-1", name: "Luna", species: "Cachorro", breed: "Golden Retriever", tutor_name: "Maria Silva", status: "estável", tags: ["Castrada", "Vacinada"], photo_url: null, urgent_alert: null },
+  { id: "exemplo-2", name: "Milo", species: "Gato", breed: "Siamês", tutor_name: "João Santos", status: "monitoramento", tags: ["alérgico"], photo_url: null, urgent_alert: "Alergia alimentar" },
+  { id: "exemplo-3", name: "Pipoca", species: "Cachorro", breed: "SRD", tutor_name: "Ana Costa", status: "estável", tags: ["filhote", "Sociável"], photo_url: null, urgent_alert: null },
+];
+
 const AdminPetList = () => {
   const [pets, setPets] = useState<any[]>([]);
   const [search, setSearch] = useState("");
@@ -23,7 +29,7 @@ const AdminPetList = () => {
 
   useEffect(() => {
     petsService.list()
-      .then(setPets)
+      .then((data) => setPets(data.length > 0 ? data : []))
       .catch(() => setPets([]))
       .finally(() => setLoading(false));
   }, []);
@@ -64,9 +70,40 @@ const AdminPetList = () => {
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-16">
-          <p className="text-muted-foreground font-heading">Nenhum pet encontrado</p>
-        </div>
+        <>
+          <p className="text-center text-muted-foreground font-heading text-sm mb-4">Nenhum pet cadastrado ainda. Veja como ficará:</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 opacity-70">
+            {samplePets.map((pet) => (
+              <div
+                key={pet.id}
+                className="bg-card rounded-2xl p-5 shadow-sm border border-dashed border-border"
+              >
+                <div className="flex items-start gap-4">
+                  <div className="w-16 h-16 rounded-xl bg-sage-soft overflow-hidden flex-shrink-0">
+                    <div className="w-full h-full flex items-center justify-center text-2xl">
+                      {pet.species === "Gato" ? "🐱" : "🐕"}
+                    </div>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-heading font-bold text-foreground truncate">{pet.name}</h3>
+                      {pet.urgent_alert && <AlertTriangle className="w-4 h-4 text-destructive flex-shrink-0" />}
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-0.5">{pet.species} • {pet.breed}</p>
+                    <p className="text-xs text-muted-foreground">Tutor: {pet.tutor_name}</p>
+                    <div className="flex flex-wrap gap-1.5 mt-2">
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${statusColors[pet.status] || "bg-muted text-muted-foreground"}`}>{pet.status}</span>
+                      {pet.tags?.map((tag: string) => (
+                        <span key={tag} className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${tagColors[tag] || "bg-muted text-muted-foreground"}`}>{tag}</span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="text-center text-[10px] text-muted-foreground mt-3 italic">⬆️ Exemplos ilustrativos — clique em "Novo Pet" para cadastrar</p>
+        </>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filtered.map((pet) => (
