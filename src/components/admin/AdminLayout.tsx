@@ -1,6 +1,7 @@
+import { useState, useEffect } from "react";
 import { Link, useLocation, Outlet } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { LayoutDashboard, PawPrint, LogOut, Home } from "lucide-react";
+import { LayoutDashboard, PawPrint, LogOut, Home, Sun, Moon } from "lucide-react";
 
 const navItems = [
   { to: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -10,6 +11,15 @@ const navItems = [
 const AdminLayout = () => {
   const { logout, user } = useAuth();
   const location = useLocation();
+  const [isDark, setIsDark] = useState(() => localStorage.getItem("admin-theme") === "dark");
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", isDark);
+    localStorage.setItem("admin-theme", isDark ? "dark" : "light");
+    return () => {
+      document.documentElement.classList.remove("dark");
+    };
+  }, [isDark]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -42,6 +52,13 @@ const AdminLayout = () => {
           <Link to="/" className="text-muted-foreground hover:text-foreground transition-colors" title="Ver site">
             <Home className="w-5 h-5" />
           </Link>
+          <button
+            onClick={() => setIsDark(!isDark)}
+            className="text-muted-foreground hover:text-foreground transition-colors"
+            title={isDark ? "Modo claro" : "Modo escuro"}
+          >
+            {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+          </button>
           <span className="text-xs text-muted-foreground hidden md:inline">{user?.email}</span>
           <button
             onClick={logout}
