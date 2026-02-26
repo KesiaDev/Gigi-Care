@@ -20,7 +20,7 @@ const faqs = [
   },
   {
     q: "Você atende emergências?",
-    a: "Em caso de emergência, entro em contato imediato com o tutor e posso encaminhar o pet ao veterinário mais próximo, graças ao meu conhecimento clínico.",
+    a: "Em caso de qualquer alteração no comportamento do animal, entro em contato imediatamente com o tutor e encaminho o pet ao veterinário mais próximo, permitindo uma intervenção rápida e eficaz.",
   },
   {
     q: "Administra medicamentos?",

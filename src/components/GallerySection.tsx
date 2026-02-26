@@ -4,10 +4,10 @@ import pet3 from "@/assets/pet-3.jpg";
 import pet4 from "@/assets/pet-4.jpg";
 
 const pets = [
-  { img: pet1, name: "Mimi" },
-  { img: pet2, name: "Pandora" },
-  { img: pet3, name: "Thor" },
-  { img: pet4, name: "Mel" },
+  { img: pet1, name: "Bela" },
+  { img: pet2, name: "Felix" },
+  { img: pet3, name: "Bob" },
+  { img: pet4, name: "Chico" },
 ];
 
 const GallerySection = () => {
