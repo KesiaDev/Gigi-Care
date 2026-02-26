@@ -31,7 +31,7 @@ const Navbar = () => {
             </a>
           ))}
           <a
-            href="https://wa.me/5543999999999"
+            href="https://wa.me/5543991779992"
             target="_blank"
             rel="noopener noreferrer"
             className="px-5 py-2 rounded-full bg-primary text-primary-foreground font-heading font-bold text-sm hover:scale-105 transition-transform"
@@ -64,7 +64,7 @@ const Navbar = () => {
             </a>
           ))}
           <a
-            href="https://wa.me/5543999999999"
+            href="https://wa.me/5543991779992"
             target="_blank"
             rel="noopener noreferrer"
             className="block text-center px-5 py-3 rounded-full bg-primary text-primary-foreground font-heading font-bold"

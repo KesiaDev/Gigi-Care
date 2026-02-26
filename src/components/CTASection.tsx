@@ -11,7 +11,7 @@ const CTASection = () => {
           Eu cuido do seu melhor amigo com todo amor.
         </p>
         <a
-          href="https://wa.me/5543999999999"
+          href="https://wa.me/5543991779992"
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-2 px-10 py-5 rounded-2xl bg-primary-foreground text-primary font-heading font-bold text-xl hover:scale-105 transition-transform shadow-xl gentle-bounce"
