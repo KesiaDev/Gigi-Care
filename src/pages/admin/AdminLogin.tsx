@@ -10,19 +10,28 @@ const AdminLogin = () => {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
+  const [isSignup, setIsSignup] = useState(false);
+  const { login, signup } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setSuccess("");
     setLoading(true);
     try {
-      await login(email, password);
-      navigate("/admin/dashboard");
+      if (isSignup) {
+        await signup(email, password);
+        setSuccess("Conta criada com sucesso! Agora faça login.");
+        setIsSignup(false);
+      } else {
+        await login(email, password);
+        navigate("/admin/dashboard");
+      }
     } catch (err: any) {
-      setError(err.message || "Credenciais inválidas");
+      setError(err.message || "Erro ao processar");
     } finally {
       setLoading(false);
     }
@@ -45,6 +54,11 @@ const AdminLogin = () => {
               {error}
             </div>
           )}
+          {success && (
+            <div className="bg-green-100 text-green-700 text-sm rounded-lg p-3 font-body">
+              {success}
+            </div>
+          )}
 
           <div className="space-y-2">
             <label className="text-sm font-heading font-semibold text-foreground">E-mail</label>
@@ -52,7 +66,7 @@ const AdminLogin = () => {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@gigipetsitter.com"
+              placeholder="admin@gigipetsitter.com.br"
               required
               className="rounded-xl"
             />
@@ -80,8 +94,16 @@ const AdminLogin = () => {
           </div>
 
           <Button type="submit" disabled={loading} className="w-full rounded-xl font-heading font-bold">
-            {loading ? "Entrando..." : "Entrar"}
+            {loading ? (isSignup ? "Criando..." : "Entrando...") : (isSignup ? "Criar conta" : "Entrar")}
           </Button>
+
+          <button
+            type="button"
+            onClick={() => { setIsSignup(!isSignup); setError(""); setSuccess(""); }}
+            className="w-full text-xs text-muted-foreground hover:text-foreground transition-colors"
+          >
+            {isSignup ? "Já tem conta? Faça login" : "Criar nova conta"}
+          </button>
         </form>
 
         <p className="text-center text-xs text-muted-foreground mt-6">
