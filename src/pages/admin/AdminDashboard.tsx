@@ -1,15 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { PawPrint, AlertTriangle, CalendarDays, Activity, Plus } from "lucide-react";
-import { dashboardApi } from "@/services/api";
-import type { DashboardStats } from "@/types/pet";
+import { dashboardService } from "@/services/supabaseService";
 
 const AdminDashboard = () => {
-  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    dashboardApi.stats()
+    dashboardService.stats()
       .then(setStats)
       .catch(() => setStats({ total_pets: 0, active_pets: 0, medication_alerts: 0, upcoming_visits: 0 }))
       .finally(() => setLoading(false));
