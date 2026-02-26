@@ -1,14 +1,13 @@
 import { useState } from "react";
-import { visitsApi } from "@/services/api";
+import { visitsService } from "@/services/supabaseService";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import type { Visit } from "@/types/pet";
 
 interface VisitFormProps {
   petId: string;
-  onSaved: (visit: Visit) => void;
+  onSaved: (visit: any) => void;
   onCancel: () => void;
 }
 
@@ -31,11 +30,9 @@ const VisitForm = ({ petId, onSaved, onCancel }: VisitFormProps) => {
     e.preventDefault();
     setSaving(true);
     try {
-      const visit = await visitsApi.create({ pet_id: petId, ...form });
+      const visit = await visitsService.create({ pet_id: petId, ...form });
       onSaved(visit);
-    } catch (err: any) {
-      alert(err.message || "Erro ao salvar visita");
-    }
+    } catch (err: any) { alert(err.message || "Erro ao salvar visita"); }
     setSaving(false);
   };
 
@@ -54,38 +51,25 @@ const VisitForm = ({ petId, onSaved, onCancel }: VisitFormProps) => {
         <div className="space-y-1">
           <label className="text-xs font-heading font-semibold text-foreground">Alimentação</label>
           <select value={form.food_status} onChange={(e) => handleChange("food_status", e.target.value)} className="flex h-10 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm">
-            <option>Normal</option>
-            <option>Pouco</option>
-            <option>Não comeu</option>
-            <option>Muito</option>
+            <option>Normal</option><option>Pouco</option><option>Não comeu</option><option>Muito</option>
           </select>
         </div>
         <div className="space-y-1">
           <label className="text-xs font-heading font-semibold text-foreground">Água</label>
           <select value={form.water_status} onChange={(e) => handleChange("water_status", e.target.value)} className="flex h-10 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm">
-            <option>Normal</option>
-            <option>Pouco</option>
-            <option>Não bebeu</option>
-            <option>Muito</option>
+            <option>Normal</option><option>Pouco</option><option>Não bebeu</option><option>Muito</option>
           </select>
         </div>
         <div className="space-y-1">
           <label className="text-xs font-heading font-semibold text-foreground">Evacuação</label>
           <select value={form.evacuation_status} onChange={(e) => handleChange("evacuation_status", e.target.value)} className="flex h-10 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm">
-            <option>Normal</option>
-            <option>Diarreia</option>
-            <option>Não evacuou</option>
-            <option>Constipação</option>
+            <option>Normal</option><option>Diarreia</option><option>Não evacuou</option><option>Constipação</option>
           </select>
         </div>
         <div className="space-y-1">
           <label className="text-xs font-heading font-semibold text-foreground">Comportamento</label>
           <select value={form.behavior_status} onChange={(e) => handleChange("behavior_status", e.target.value)} className="flex h-10 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm">
-            <option>Tranquilo</option>
-            <option>Agitado</option>
-            <option>Apático</option>
-            <option>Agressivo</option>
-            <option>Ansioso</option>
+            <option>Tranquilo</option><option>Agitado</option><option>Apático</option><option>Agressivo</option><option>Ansioso</option>
           </select>
         </div>
       </div>

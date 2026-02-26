@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Plus, Search, AlertTriangle } from "lucide-react";
-import { petsApi } from "@/services/api";
+import { petsService } from "@/services/supabaseService";
 import { Input } from "@/components/ui/input";
-import type { Pet } from "@/types/pet";
 
 const statusColors: Record<string, string> = {
   "estável": "bg-green-100 text-green-800",
@@ -18,12 +17,12 @@ const tagColors: Record<string, string> = {
 };
 
 const AdminPetList = () => {
-  const [pets, setPets] = useState<Pet[]>([]);
+  const [pets, setPets] = useState<any[]>([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    petsApi.list()
+    petsService.list()
       .then(setPets)
       .catch(() => setPets([]))
       .finally(() => setLoading(false));
@@ -32,7 +31,7 @@ const AdminPetList = () => {
   const filtered = pets.filter(
     (p) =>
       p.name.toLowerCase().includes(search.toLowerCase()) ||
-      p.tutor_name.toLowerCase().includes(search.toLowerCase())
+      (p.tutor_name || "").toLowerCase().includes(search.toLowerCase())
   );
 
   return (
@@ -99,7 +98,7 @@ const AdminPetList = () => {
                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${statusColors[pet.status] || "bg-muted text-muted-foreground"}`}>
                       {pet.status}
                     </span>
-                    {pet.tags?.map((tag) => (
+                    {pet.tags?.map((tag: string) => (
                       <span key={tag} className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${tagColors[tag] || "bg-muted text-muted-foreground"}`}>
                         {tag}
                       </span>

@@ -79,11 +79,7 @@ const AdminLogin = () => {
             </div>
           </div>
 
-          <Button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-xl font-heading font-bold"
-          >
+          <Button type="submit" disabled={loading} className="w-full rounded-xl font-heading font-bold">
             {loading ? "Entrando..." : "Entrar"}
           </Button>
         </form>

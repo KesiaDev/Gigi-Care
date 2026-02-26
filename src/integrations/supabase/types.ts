@@ -14,16 +14,246 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      documents: {
+        Row: {
+          created_at: string
+          file_url: string
+          id: string
+          pet_id: string
+          type: string
+        }
+        Insert: {
+          created_at?: string
+          file_url: string
+          id?: string
+          pet_id: string
+          type?: string
+        }
+        Update: {
+          created_at?: string
+          file_url?: string
+          id?: string
+          pet_id?: string
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "documents_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pets: {
+        Row: {
+          address: string | null
+          age: number | null
+          allergies: string | null
+          behavior_notes: string | null
+          breed: string | null
+          created_at: string
+          feeding_routine: string | null
+          id: string
+          medical_conditions: string | null
+          medications: string | null
+          name: string
+          photo_url: string | null
+          species: string
+          status: string
+          tags: string[] | null
+          tutor_email: string | null
+          tutor_name: string | null
+          tutor_phone: string | null
+          updated_at: string
+          urgent_alert: string | null
+          vet_name: string | null
+          weight: number | null
+        }
+        Insert: {
+          address?: string | null
+          age?: number | null
+          allergies?: string | null
+          behavior_notes?: string | null
+          breed?: string | null
+          created_at?: string
+          feeding_routine?: string | null
+          id?: string
+          medical_conditions?: string | null
+          medications?: string | null
+          name: string
+          photo_url?: string | null
+          species?: string
+          status?: string
+          tags?: string[] | null
+          tutor_email?: string | null
+          tutor_name?: string | null
+          tutor_phone?: string | null
+          updated_at?: string
+          urgent_alert?: string | null
+          vet_name?: string | null
+          weight?: number | null
+        }
+        Update: {
+          address?: string | null
+          age?: number | null
+          allergies?: string | null
+          behavior_notes?: string | null
+          breed?: string | null
+          created_at?: string
+          feeding_routine?: string | null
+          id?: string
+          medical_conditions?: string | null
+          medications?: string | null
+          name?: string
+          photo_url?: string | null
+          species?: string
+          status?: string
+          tags?: string[] | null
+          tutor_email?: string | null
+          tutor_name?: string | null
+          tutor_phone?: string | null
+          updated_at?: string
+          urgent_alert?: string | null
+          vet_name?: string | null
+          weight?: number | null
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          email: string | null
+          id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      visits: {
+        Row: {
+          behavior_status: string | null
+          created_at: string
+          date: string
+          duration: number | null
+          evacuation_status: string | null
+          food_status: string | null
+          id: string
+          medication_given: boolean | null
+          notes: string | null
+          pet_id: string
+          water_status: string | null
+        }
+        Insert: {
+          behavior_status?: string | null
+          created_at?: string
+          date?: string
+          duration?: number | null
+          evacuation_status?: string | null
+          food_status?: string | null
+          id?: string
+          medication_given?: boolean | null
+          notes?: string | null
+          pet_id: string
+          water_status?: string | null
+        }
+        Update: {
+          behavior_status?: string | null
+          created_at?: string
+          date?: string
+          duration?: number | null
+          evacuation_status?: string | null
+          food_status?: string | null
+          id?: string
+          medication_given?: boolean | null
+          notes?: string | null
+          pet_id?: string
+          water_status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "visits_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      weight_history: {
+        Row: {
+          id: string
+          pet_id: string
+          recorded_at: string
+          weight: number
+        }
+        Insert: {
+          id?: string
+          pet_id: string
+          recorded_at?: string
+          weight: number
+        }
+        Update: {
+          id?: string
+          pet_id?: string
+          recorded_at?: string
+          weight?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "weight_history_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +380,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "user"],
+    },
   },
 } as const
