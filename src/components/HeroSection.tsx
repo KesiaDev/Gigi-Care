@@ -43,7 +43,7 @@ const HeroSection = () => {
         </p>
         <div className="flex flex-col sm:flex-row gap-4">
           <a
-            href="https://wa.me/5543999999999"
+            href="https://wa.me/5543991779992"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-2xl bg-primary text-primary-foreground font-heading font-bold text-lg hover:scale-105 transition-transform shadow-lg"

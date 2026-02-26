@@ -9,7 +9,7 @@ const FooterSection = () => {
 
         <div className="flex justify-center gap-6 mb-6">
           <a
-            href="https://instagram.com/gigistudy.vet"
+            href="https://www.instagram.com/gigistudy.vet/"
             target="_blank"
             rel="noopener noreferrer"
             className="w-12 h-12 rounded-full bg-primary-foreground/10 flex items-center justify-center hover:bg-primary-foreground/20 transition-colors"
@@ -18,7 +18,7 @@ const FooterSection = () => {
             <Instagram className="w-5 h-5" />
           </a>
           <a
-            href="https://wa.me/5543999999999"
+            href="https://wa.me/5543991779992"
             target="_blank"
             rel="noopener noreferrer"
             className="w-12 h-12 rounded-full bg-primary-foreground/10 flex items-center justify-center hover:bg-primary-foreground/20 transition-colors"
