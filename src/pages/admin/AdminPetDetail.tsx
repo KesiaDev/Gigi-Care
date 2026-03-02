@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { ArrowLeft, Edit, Trash2, Plus, ExternalLink, AlertTriangle } from "lucide-react";
-import { petsService, visitsService } from "@/services/supabaseService";
+import { ArrowLeft, Edit, Trash2, Plus, ExternalLink, AlertTriangle, Copy, Check, Share2 } from "lucide-react";
+import { petsService, visitsService, weightService } from "@/services/supabaseService";
 import { Button } from "@/components/ui/button";
 import VisitForm from "@/components/admin/VisitForm";
 import PetForm from "@/components/admin/PetForm";
+import { QRCodeSVG } from "qrcode.react";
+import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
+import { useToast } from "@/hooks/use-toast";
 
 const statusColors: Record<string, string> = {
   "estável": "bg-green-100 text-green-800",
@@ -17,15 +20,19 @@ const AdminPetDetail = () => {
   const navigate = useNavigate();
   const [pet, setPet] = useState<any>(null);
   const [visits, setVisits] = useState<any[]>([]);
+  const [weightHistory, setWeightHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showVisitForm, setShowVisitForm] = useState(false);
+  const [showShareCard, setShowShareCard] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const { toast } = useToast();
   const isNew = id === "new";
 
   useEffect(() => {
     if (isNew) { setLoading(false); return; }
     if (!id) return;
-    Promise.all([petsService.get(id), visitsService.list(id)])
-      .then(([petData, visitsData]) => { setPet(petData); setVisits(visitsData); })
+    Promise.all([petsService.get(id), visitsService.list(id), weightService.list(id)])
+      .then(([petData, visitsData, weightData]) => { setPet(petData); setVisits(visitsData); setWeightHistory(weightData); })
       .catch(() => navigate("/admin/pets"))
       .finally(() => setLoading(false));
   }, [id]);
@@ -35,21 +42,57 @@ const AdminPetDetail = () => {
     try { await petsService.delete(id); navigate("/admin/pets"); } catch {}
   };
 
+  const handleCopyLink = () => {
+    const url = `${window.location.origin}/pet/${id}`;
+    navigator.clipboard.writeText(url);
+    setCopied(true);
+    toast({ title: "Link copiado!", description: "Envie ao tutor via WhatsApp ou e-mail." });
+    setTimeout(() => setCopied(false), 2000);
+  };
+
   if (isNew) return <PetForm onSave={() => navigate("/admin/pets")} />;
-
   if (loading) return <div className="animate-pulse space-y-4"><div className="h-8 bg-card rounded w-48" /><div className="h-64 bg-card rounded-2xl" /></div>;
-
   if (!pet) return null;
+
+  const publicUrl = `${window.location.origin}/pet/${pet.id}`;
+  const weightChartData = weightHistory.map((w) => ({
+    date: new Date(w.recorded_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }),
+    peso: Number(w.weight),
+  }));
 
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
         <button onClick={() => navigate("/admin/pets")} className="text-muted-foreground hover:text-foreground"><ArrowLeft className="w-5 h-5" /></button>
         <h1 className="text-2xl font-heading font-bold text-foreground flex-1">{pet.name}</h1>
+        <Button variant="outline" size="sm" className="rounded-xl gap-1.5" onClick={() => setShowShareCard(!showShareCard)}>
+          <Share2 className="w-4 h-4" /> Compartilhar
+        </Button>
         <Link to={`/pet/${pet.id}`} target="_blank" className="text-muted-foreground hover:text-primary transition-colors" title="Ver cartão público"><ExternalLink className="w-5 h-5" /></Link>
         <Button variant="outline" size="sm" onClick={() => navigate(`/admin/pets/${pet.id}/edit`)} className="rounded-xl"><Edit className="w-4 h-4 mr-1" /> Editar</Button>
         <Button variant="outline" size="sm" onClick={handleDelete} className="rounded-xl text-destructive hover:text-destructive"><Trash2 className="w-4 h-4" /></Button>
       </div>
+
+      {/* Share Card */}
+      {showShareCard && (
+        <div className="bg-card rounded-2xl p-6 shadow-sm border border-border">
+          <h3 className="font-heading font-bold text-foreground mb-4">Compartilhar com o Tutor</h3>
+          <div className="flex flex-col sm:flex-row items-center gap-6">
+            <QRCodeSVG value={publicUrl} size={140} level="M" />
+            <div className="flex-1 space-y-3">
+              <p className="text-sm text-muted-foreground">Envie o link ou QR Code do cartão digital para o tutor acompanhar as informações de <strong className="text-foreground">{pet.name}</strong>.</p>
+              <div className="flex items-center gap-2">
+                <input readOnly value={publicUrl} className="flex-1 text-xs bg-background border border-border rounded-xl px-3 py-2 text-foreground" />
+                <Button variant="outline" size="sm" className="rounded-xl gap-1.5" onClick={handleCopyLink}>
+                  {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                  {copied ? "Copiado!" : "Copiar"}
+                </Button>
+              </div>
+              <p className="text-[11px] text-muted-foreground">O tutor verá: status, visitas, peso, medicações e alimentação.</p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {pet.urgent_alert && (
         <div className="bg-destructive/10 border border-destructive/20 rounded-xl p-4 flex items-start gap-3">
@@ -62,6 +105,7 @@ const AdminPetDetail = () => {
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Pet Info */}
         <div className="bg-card rounded-2xl p-6 shadow-sm">
           <div className="flex items-start gap-4">
             <div className="w-24 h-24 rounded-xl bg-sage-soft overflow-hidden flex-shrink-0">
@@ -106,6 +150,22 @@ const AdminPetDetail = () => {
         </div>
       </div>
 
+      {/* Weight Chart */}
+      {weightChartData.length > 0 && (
+        <div className="bg-card rounded-2xl p-6 shadow-sm">
+          <h3 className="font-heading font-bold text-foreground text-lg mb-4">📊 Evolução de Peso</h3>
+          <ResponsiveContainer width="100%" height={200}>
+            <LineChart data={weightChartData}>
+              <XAxis dataKey="date" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
+              <YAxis tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" width={35} unit="kg" />
+              <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8 }} />
+              <Line type="monotone" dataKey="peso" stroke="hsl(var(--primary))" strokeWidth={2} dot={{ r: 4, fill: "hsl(var(--primary))" }} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+
+      {/* Visits */}
       <div className="bg-card rounded-2xl p-6 shadow-sm">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-heading font-bold text-foreground text-lg">Histórico de Visitas</h3>
