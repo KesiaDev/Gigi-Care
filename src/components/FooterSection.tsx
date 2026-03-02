@@ -33,12 +33,20 @@ const FooterSection = () => {
         <p className="text-primary-foreground/40 text-xs mb-4">
           Feito com amor para cães e gatos 💛
         </p>
-        <Link
-          to="/admin/login"
-          className="text-primary-foreground/50 text-xs hover:text-primary-foreground/70 transition-colors underline"
-        >
-          Acesso Adm
-        </Link>
+        <div className="flex justify-center gap-4">
+          <Link
+            to="/tutor/login"
+            className="text-primary-foreground/60 text-xs hover:text-primary-foreground/80 transition-colors underline"
+          >
+            Portal do Tutor
+          </Link>
+          <Link
+            to="/admin/login"
+            className="text-primary-foreground/50 text-xs hover:text-primary-foreground/70 transition-colors underline"
+          >
+            Acesso Adm
+          </Link>
+        </div>
       </div>
     </footer>
   );
