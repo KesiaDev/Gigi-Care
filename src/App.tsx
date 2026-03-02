@@ -14,6 +14,9 @@ import AdminPetList from "./pages/admin/AdminPetList";
 import AdminPetDetail from "./pages/admin/AdminPetDetail";
 import AdminPetEdit from "./pages/admin/AdminPetEdit";
 import PetPublicCard from "./pages/PetPublicCard";
+import TutorLogin from "./pages/tutor/TutorLogin";
+import TutorDashboard from "./pages/tutor/TutorDashboard";
+import TutorProtectedRoute from "./components/tutor/TutorProtectedRoute";
 
 const queryClient = new QueryClient();
 
@@ -28,6 +31,15 @@ const App = () => (
             <Route path="/" element={<Index />} />
             <Route path="/pet/:id" element={<PetPublicCard />} />
             <Route path="/admin/login" element={<AdminLogin />} />
+            <Route path="/tutor/login" element={<TutorLogin />} />
+            <Route
+              path="/tutor"
+              element={
+                <TutorProtectedRoute>
+                  <TutorDashboard />
+                </TutorProtectedRoute>
+              }
+            />
             <Route
               path="/admin"
               element={
