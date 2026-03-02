@@ -31,6 +31,12 @@ const Navbar = () => {
             </a>
           ))}
           <a
+            href="/tutor/login"
+            className="px-5 py-2 rounded-full border border-primary text-primary font-heading font-bold text-sm hover:bg-primary/10 transition-colors"
+          >
+            Portal do Tutor
+          </a>
+          <a
             href="https://wa.me/5543991779992"
             target="_blank"
             rel="noopener noreferrer"
@@ -63,6 +69,13 @@ const Navbar = () => {
               {l.label}
             </a>
           ))}
+          <a
+            href="/tutor/login"
+            onClick={() => setOpen(false)}
+            className="block text-center px-5 py-3 rounded-full border border-primary text-primary font-heading font-bold"
+          >
+            Portal do Tutor
+          </a>
           <a
             href="https://wa.me/5543991779992"
             target="_blank"
