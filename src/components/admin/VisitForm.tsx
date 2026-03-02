@@ -12,9 +12,12 @@ interface VisitFormProps {
 }
 
 const VisitForm = ({ petId, onSaved, onCancel }: VisitFormProps) => {
+  const today = new Date();
+  const localDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  
   const [form, setForm] = useState({
-    date: new Date().toISOString().slice(0, 10),
-    duration: 60,
+    date: localDate,
+    duration: "",
     food_status: "Normal",
     water_status: "Normal",
     evacuation_status: "Normal",
@@ -30,8 +33,8 @@ const VisitForm = ({ petId, onSaved, onCancel }: VisitFormProps) => {
     e.preventDefault();
     setSaving(true);
     try {
-      const visit = await visitsService.create({ pet_id: petId, ...form });
-      onSaved(visit);
+      const payload = { pet_id: petId, ...form, duration: form.duration ? Number(form.duration) : null };
+      const visit = await visitsService.create(payload);
     } catch (err: any) { alert(err.message || "Erro ao salvar visita"); }
     setSaving(false);
   };
@@ -46,7 +49,7 @@ const VisitForm = ({ petId, onSaved, onCancel }: VisitFormProps) => {
         </div>
         <div className="space-y-1">
           <label className="text-xs font-heading font-semibold text-foreground">Duração (min)</label>
-          <Input type="number" value={form.duration} onChange={(e) => handleChange("duration", Number(e.target.value))} className="rounded-xl text-sm" />
+          <Input type="number" value={form.duration} onChange={(e) => handleChange("duration", e.target.value)} placeholder="Ex: 30" className="rounded-xl text-sm" />
         </div>
         <div className="space-y-1">
           <label className="text-xs font-heading font-semibold text-foreground">Alimentação</label>
