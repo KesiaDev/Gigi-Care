@@ -5,10 +5,14 @@ import { petsService, visitsService, weightService, notificationsService } from 
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import VisitForm from "@/components/admin/VisitForm";
+import VisitPhotos from "@/components/admin/VisitPhotos";
+import VaccineSection from "@/components/admin/VaccineSection";
 import PetForm from "@/components/admin/PetForm";
+import PetChat from "@/components/chat/PetChat";
 import { QRCodeSVG } from "qrcode.react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 
 const statusColors: Record<string, string> = {
   "estável": "bg-green-100 text-green-800",
@@ -19,9 +23,12 @@ const statusColors: Record<string, string> = {
 const AdminPetDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [pet, setPet] = useState<any>(null);
   const [visits, setVisits] = useState<any[]>([]);
   const [weightHistory, setWeightHistory] = useState<any[]>([]);
+  const [vaccines, setVaccines] = useState<any[]>([]);
+  const [visitPhotos, setVisitPhotos] = useState<Record<string, any[]>>({});
   const [loading, setLoading] = useState(true);
   const [showVisitForm, setShowVisitForm] = useState(false);
   const [showShareCard, setShowShareCard] = useState(false);
@@ -32,8 +39,25 @@ const AdminPetDetail = () => {
   useEffect(() => {
     if (isNew) { setLoading(false); return; }
     if (!id) return;
-    Promise.all([petsService.get(id), visitsService.list(id), weightService.list(id)])
-      .then(([petData, visitsData, weightData]) => { setPet(petData); setVisits(visitsData); setWeightHistory(weightData); })
+    Promise.all([
+      petsService.get(id),
+      visitsService.list(id),
+      weightService.list(id),
+      supabase.from("vaccines").select("*").eq("pet_id", id).order("date_administered", { ascending: false }),
+      supabase.from("visit_photos").select("*").eq("pet_id", id).order("created_at", { ascending: false }),
+    ])
+      .then(([petData, visitsData, weightData, vaccinesRes, photosRes]) => {
+        setPet(petData);
+        setVisits(visitsData);
+        setWeightHistory(weightData);
+        setVaccines(vaccinesRes.data || []);
+        const grouped: Record<string, any[]> = {};
+        (photosRes.data || []).forEach((p: any) => {
+          if (!grouped[p.visit_id]) grouped[p.visit_id] = [];
+          grouped[p.visit_id].push(p);
+        });
+        setVisitPhotos(grouped);
+      })
       .catch(() => navigate("/admin/pets"))
       .finally(() => setLoading(false));
   }, [id]);
@@ -166,6 +190,9 @@ const AdminPetDetail = () => {
         </div>
       )}
 
+      {/* Vaccines */}
+      <VaccineSection petId={pet.id} vaccines={vaccines} onVaccinesChange={setVaccines} />
+
       {/* Live Status Buttons */}
       <div className="bg-card rounded-2xl p-6 shadow-sm">
         <h3 className="font-heading font-bold text-foreground text-lg mb-4 flex items-center gap-2">
@@ -270,11 +297,22 @@ const AdminPetDetail = () => {
                   <div><span className="text-muted-foreground">Medicação:</span> <span className="text-foreground">{visit.medication_given ? "✅ Sim" : "❌ Não"}</span></div>
                 </div>
                 {visit.notes && <p className="text-xs text-muted-foreground mt-2">{visit.notes}</p>}
+                <VisitPhotos
+                  visitId={visit.id}
+                  petId={pet.id}
+                  photos={visitPhotos[visit.id] || []}
+                  onPhotosChange={(photos) => setVisitPhotos((prev) => ({ ...prev, [visit.id]: photos }))}
+                />
               </div>
             ))}
           </div>
         )}
       </div>
+
+      {/* Chat */}
+      {user?.email && (
+        <PetChat petId={pet.id} senderType="admin" senderEmail={user.email} petName={pet.name} />
+      )}
     </div>
   );
 };

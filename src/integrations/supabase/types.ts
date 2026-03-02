@@ -46,6 +46,44 @@ export type Database = {
           },
         ]
       }
+      messages: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          pet_id: string
+          read: boolean | null
+          sender_email: string
+          sender_type: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          pet_id: string
+          read?: boolean | null
+          sender_email: string
+          sender_type?: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          pet_id?: string
+          read?: boolean | null
+          sender_email?: string
+          sender_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           created_at: string
@@ -200,6 +238,131 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      vaccines: {
+        Row: {
+          created_at: string
+          date_administered: string
+          expiration_date: string | null
+          id: string
+          name: string
+          notes: string | null
+          pet_id: string
+        }
+        Insert: {
+          created_at?: string
+          date_administered?: string
+          expiration_date?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          pet_id: string
+        }
+        Update: {
+          created_at?: string
+          date_administered?: string
+          expiration_date?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          pet_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vaccines_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      visit_photos: {
+        Row: {
+          caption: string | null
+          created_at: string
+          id: string
+          pet_id: string
+          photo_url: string
+          visit_id: string
+        }
+        Insert: {
+          caption?: string | null
+          created_at?: string
+          id?: string
+          pet_id: string
+          photo_url: string
+          visit_id: string
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string
+          id?: string
+          pet_id?: string
+          photo_url?: string
+          visit_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "visit_photos_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "visit_photos_visit_id_fkey"
+            columns: ["visit_id"]
+            isOneToOne: false
+            referencedRelation: "visits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      visit_ratings: {
+        Row: {
+          created_at: string
+          feedback: string | null
+          id: string
+          pet_id: string
+          rating: number
+          tutor_email: string
+          visit_id: string
+        }
+        Insert: {
+          created_at?: string
+          feedback?: string | null
+          id?: string
+          pet_id: string
+          rating: number
+          tutor_email: string
+          visit_id: string
+        }
+        Update: {
+          created_at?: string
+          feedback?: string | null
+          id?: string
+          pet_id?: string
+          rating?: number
+          tutor_email?: string
+          visit_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "visit_ratings_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "visit_ratings_visit_id_fkey"
+            columns: ["visit_id"]
+            isOneToOne: true
+            referencedRelation: "visits"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       visits: {
         Row: {

@@ -3,9 +3,11 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { notificationsService } from "@/services/supabaseService";
-import { PawPrint, LogOut, TrendingUp, Clock, Pill, Heart, ShieldCheck, Bell, MapPin, CheckCircle2, Navigation } from "lucide-react";
+import { PawPrint, LogOut, TrendingUp, Clock, Pill, Heart, ShieldCheck, Bell, MapPin, CheckCircle2, Navigation, Syringe, AlertTriangle, Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
+import PetChat from "@/components/chat/PetChat";
+import VisitRating from "@/components/tutor/VisitRating";
 
 const statusColors: Record<string, string> = {
   "estável": "bg-green-100 text-green-800",
@@ -24,8 +26,12 @@ const TutorDashboard = () => {
   const [pets, setPets] = useState<any[]>([]);
   const [visits, setVisits] = useState<Record<string, any[]>>({});
   const [weights, setWeights] = useState<Record<string, any[]>>({});
+  const [vaccines, setVaccines] = useState<Record<string, any[]>>({});
+  const [visitPhotos, setVisitPhotos] = useState<Record<string, any[]>>({});
+  const [visitRatings, setVisitRatings] = useState<Record<string, any>>({});
   const [notifications, setNotifications] = useState<any[]>([]);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [selectedChat, setSelectedChat] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   const unreadCount = notifications.filter((n: any) => !n.read).length;
@@ -49,14 +55,20 @@ const TutorDashboard = () => {
       setPets(petsData);
       const petIds = petsData.map((p) => p.id);
 
-      const [visitsRes, weightsRes, notifs] = await Promise.all([
+      const [visitsRes, weightsRes, notifs, vaccinesRes, photosRes, ratingsRes] = await Promise.all([
         supabase.from("visits").select("*").in("pet_id", petIds).order("date", { ascending: false }).limit(50),
         supabase.from("weight_history").select("*").in("pet_id", petIds).order("recorded_at", { ascending: true }),
         notificationsService.listForTutor(),
+        supabase.from("vaccines").select("*").in("pet_id", petIds).order("date_administered", { ascending: false }),
+        supabase.from("visit_photos").select("*").in("pet_id", petIds).order("created_at", { ascending: false }),
+        supabase.from("visit_ratings").select("*").in("pet_id", petIds),
       ]);
 
       const groupedVisits: Record<string, any[]> = {};
       const groupedWeights: Record<string, any[]> = {};
+      const groupedVaccines: Record<string, any[]> = {};
+      const groupedPhotos: Record<string, any[]> = {};
+      const ratingsMap: Record<string, any> = {};
 
       visitsRes.data?.forEach((v) => {
         if (!groupedVisits[v.pet_id]) groupedVisits[v.pet_id] = [];
@@ -71,8 +83,25 @@ const TutorDashboard = () => {
         });
       });
 
+      vaccinesRes.data?.forEach((v: any) => {
+        if (!groupedVaccines[v.pet_id]) groupedVaccines[v.pet_id] = [];
+        groupedVaccines[v.pet_id].push(v);
+      });
+
+      photosRes.data?.forEach((p: any) => {
+        if (!groupedPhotos[p.visit_id]) groupedPhotos[p.visit_id] = [];
+        groupedPhotos[p.visit_id].push(p);
+      });
+
+      ratingsRes.data?.forEach((r: any) => {
+        ratingsMap[r.visit_id] = r;
+      });
+
       setVisits(groupedVisits);
       setWeights(groupedWeights);
+      setVaccines(groupedVaccines);
+      setVisitPhotos(groupedPhotos);
+      setVisitRatings(ratingsMap);
       setNotifications(notifs);
       setLoading(false);
     };
@@ -211,9 +240,11 @@ const TutorDashboard = () => {
           pets.map((pet) => {
             const petVisits = visits[pet.id] || [];
             const petWeights = weights[pet.id] || [];
+            const petVaccines = vaccines[pet.id] || [];
             const status = statusColors[pet.status] || "bg-muted text-muted-foreground";
             const lastVisit = petVisits[0];
             const liveStatus = lastVisit?.live_status ? liveStatusConfig[lastVisit.live_status] : null;
+            const expiredVaccines = petVaccines.filter((v: any) => v.expiration_date && new Date(v.expiration_date) < new Date());
 
             return (
               <div key={pet.id} className="bg-card rounded-2xl shadow-sm overflow-hidden">
@@ -222,6 +253,16 @@ const TutorDashboard = () => {
                   <div className={`px-5 py-3 flex items-center gap-3 border-b ${liveStatus.color}`}>
                     <liveStatus.icon className="w-5 h-5" />
                     <p className="text-sm font-heading font-bold">{liveStatus.label}</p>
+                  </div>
+                )}
+
+                {/* Expired vaccine alert */}
+                {expiredVaccines.length > 0 && (
+                  <div className="px-5 py-3 flex items-center gap-3 border-b bg-destructive/10 text-destructive">
+                    <AlertTriangle className="w-5 h-5" />
+                    <p className="text-sm font-heading font-bold">
+                      {expiredVaccines.length} vacina{expiredVaccines.length > 1 ? "s" : ""} vencida{expiredVaccines.length > 1 ? "s" : ""}!
+                    </p>
                   </div>
                 )}
 
@@ -237,6 +278,13 @@ const TutorDashboard = () => {
                       {pet.status}
                     </span>
                   </div>
+                  {/* Chat button */}
+                  <button
+                    onClick={() => setSelectedChat(selectedChat?.id === pet.id ? null : pet)}
+                    className="absolute bottom-3 left-3 bg-primary text-primary-foreground px-3 py-1.5 rounded-full text-xs font-bold shadow-sm flex items-center gap-1.5 hover:scale-105 transition-transform"
+                  >
+                    💬 Chat
+                  </button>
                 </div>
 
                 <div className="p-5 space-y-4">
@@ -270,6 +318,29 @@ const TutorDashboard = () => {
                     )}
                   </div>
 
+                  {/* Vaccines */}
+                  {petVaccines.length > 0 && (
+                    <div className="bg-background rounded-xl p-4 border border-border">
+                      <div className="flex items-center gap-2 mb-3">
+                        <Syringe className="w-4 h-4 text-primary" />
+                        <p className="text-xs font-heading font-semibold text-muted-foreground">Vacinas ({petVaccines.length})</p>
+                      </div>
+                      <div className="space-y-2">
+                        {petVaccines.slice(0, 5).map((v: any) => {
+                          const expired = v.expiration_date && new Date(v.expiration_date) < new Date();
+                          return (
+                            <div key={v.id} className="flex items-center justify-between text-xs">
+                              <span className="text-foreground font-heading font-semibold">{v.name}</span>
+                              <span className={expired ? "text-destructive font-bold" : "text-muted-foreground"}>
+                                {v.expiration_date ? (expired ? "⚠️ Vencida " : "Vence ") + new Date(v.expiration_date).toLocaleDateString("pt-BR") : "Sem vencimento"}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
                   {/* Weight Chart */}
                   {petWeights.length > 1 && (
                     <div className="bg-background rounded-xl p-4 border border-border">
@@ -298,27 +369,53 @@ const TutorDashboard = () => {
                         </p>
                       </div>
                       <div className="space-y-3">
-                        {petVisits.slice(0, 5).map((visit, i) => (
-                          <div key={visit.id} className={i > 0 ? "border-t border-border pt-3" : ""}>
-                            <p className="text-sm font-heading font-bold text-foreground">
-                              {new Date(visit.date).toLocaleDateString("pt-BR", {
-                                day: "2-digit",
-                                month: "long",
-                                year: "numeric",
-                              })}
-                              <span className="text-xs font-normal text-muted-foreground ml-2">{visit.duration}min</span>
-                            </p>
-                            <div className="grid grid-cols-2 gap-1 mt-1.5 text-xs text-muted-foreground">
-                              <span>🍽️ {visit.food_status}</span>
-                              <span>💧 {visit.water_status}</span>
-                              <span>🧠 {visit.behavior_status}</span>
-                              <span>💊 {visit.medication_given ? "Administrada" : "N/A"}</span>
+                        {petVisits.slice(0, 5).map((visit, i) => {
+                          const photos = visitPhotos[visit.id] || [];
+                          return (
+                            <div key={visit.id} className={i > 0 ? "border-t border-border pt-3" : ""}>
+                              <p className="text-sm font-heading font-bold text-foreground">
+                                {new Date(visit.date).toLocaleDateString("pt-BR", {
+                                  day: "2-digit",
+                                  month: "long",
+                                  year: "numeric",
+                                })}
+                                <span className="text-xs font-normal text-muted-foreground ml-2">{visit.duration}min</span>
+                              </p>
+                              <div className="grid grid-cols-2 gap-1 mt-1.5 text-xs text-muted-foreground">
+                                <span>🍽️ {visit.food_status}</span>
+                                <span>💧 {visit.water_status}</span>
+                                <span>🧠 {visit.behavior_status}</span>
+                                <span>💊 {visit.medication_given ? "Administrada" : "N/A"}</span>
+                              </div>
+                              {visit.notes && (
+                                <p className="text-xs text-muted-foreground mt-1 italic">"{visit.notes}"</p>
+                              )}
+                              {/* Visit Photos */}
+                              {photos.length > 0 && (
+                                <div className="mt-2">
+                                  <p className="text-[10px] text-muted-foreground flex items-center gap-1 mb-1"><Camera className="w-3 h-3" /> {photos.length} foto{photos.length > 1 ? "s" : ""}</p>
+                                  <div className="grid grid-cols-4 gap-1">
+                                    {photos.slice(0, 4).map((p: any) => (
+                                      <div key={p.id} className="aspect-square rounded-lg overflow-hidden border border-border">
+                                        <img src={p.photo_url} alt="" className="w-full h-full object-cover" />
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                              {/* Visit Rating */}
+                              {user?.email && (
+                                <VisitRating
+                                  visitId={visit.id}
+                                  petId={pet.id}
+                                  tutorEmail={user.email}
+                                  existingRating={visitRatings[visit.id]}
+                                  onRated={(r) => setVisitRatings((prev) => ({ ...prev, [visit.id]: r }))}
+                                />
+                              )}
                             </div>
-                            {visit.notes && (
-                              <p className="text-xs text-muted-foreground mt-1 italic">"{visit.notes}"</p>
-                            )}
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     </div>
                   )}
@@ -335,6 +432,11 @@ const TutorDashboard = () => {
           })
         )}
       </main>
+
+      {/* Chat Widget */}
+      {selectedChat && user?.email && (
+        <PetChat petId={selectedChat.id} senderType="tutor" senderEmail={user.email} petName={selectedChat.name} />
+      )}
     </div>
   );
 };
