@@ -1,0 +1,1 @@
+CREATE POLICY "Anyone can view weight history" ON public.weight_history FOR SELECT USING (true);
