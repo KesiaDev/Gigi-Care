@@ -106,9 +106,14 @@ const AdminLogin = () => {
           </button>
         </form>
 
-        <p className="text-center text-xs text-muted-foreground mt-6">
-          Giovanna Pet Sitter © {new Date().getFullYear()}
-        </p>
+        <div className="text-center mt-6 space-y-2">
+          <a href="/" className="text-sm text-primary font-heading font-semibold hover:underline block">
+            ← Voltar ao site
+          </a>
+          <p className="text-xs text-muted-foreground">
+            Giovanna Pet Sitter © {new Date().getFullYear()}
+          </p>
+        </div>
       </div>
     </div>
   );
