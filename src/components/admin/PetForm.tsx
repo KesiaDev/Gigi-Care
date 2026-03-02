@@ -6,6 +6,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Upload } from "lucide-react";
 
+const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
+  <div className="space-y-1.5">
+    <label className="text-sm font-heading font-semibold text-foreground">{label}</label>
+    {children}
+  </div>
+);
+
 interface PetFormProps {
   initialData?: any;
   onSave?: () => void;
@@ -71,13 +78,6 @@ const PetForm = ({ initialData, onSave }: PetFormProps) => {
     } catch (err: any) { alert(err.message || "Erro ao salvar"); }
     setSaving(false);
   };
-
-  const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
-    <div className="space-y-1.5">
-      <label className="text-sm font-heading font-semibold text-foreground">{label}</label>
-      {children}
-    </div>
-  );
 
   return (
     <div className="space-y-6">
