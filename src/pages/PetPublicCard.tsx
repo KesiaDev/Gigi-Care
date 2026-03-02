@@ -40,12 +40,32 @@ const PetPublicCard = () => {
 
   const handleDownloadPdf = async () => {
     if (!cardRef.current) return;
-    const canvas = await html2canvas(cardRef.current, { scale: 2, backgroundColor: null });
+    const canvas = await html2canvas(cardRef.current, {
+      scale: 2,
+      useCORS: true,
+      logging: false,
+      backgroundColor: "#ffffff",
+      windowWidth: 420,
+    });
     const imgData = canvas.toDataURL("image/png");
     const pdf = new jsPDF("p", "mm", "a4");
     const pdfWidth = pdf.internal.pageSize.getWidth();
-    const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
-    pdf.addImage(imgData, "PNG", 0, 10, pdfWidth, pdfHeight);
+    const margin = 10;
+    const contentWidth = pdfWidth - margin * 2;
+    const imgHeight = (canvas.height * contentWidth) / canvas.width;
+    let heightLeft = imgHeight;
+    let position = margin;
+
+    pdf.addImage(imgData, "PNG", margin, position, contentWidth, imgHeight);
+    heightLeft -= (pdf.internal.pageSize.getHeight() - margin * 2);
+
+    while (heightLeft > 0) {
+      position = heightLeft - imgHeight + margin;
+      pdf.addPage();
+      pdf.addImage(imgData, "PNG", margin, position, contentWidth, imgHeight);
+      heightLeft -= (pdf.internal.pageSize.getHeight() - margin * 2);
+    }
+
     pdf.save(`${pet?.name || "pet"}-card.pdf`);
   };
 

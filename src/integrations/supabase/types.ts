@@ -46,6 +46,47 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          created_at: string
+          id: string
+          message: string
+          pet_id: string
+          read: boolean
+          title: string
+          tutor_email: string
+          type: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          message?: string
+          pet_id: string
+          read?: boolean
+          title: string
+          tutor_email: string
+          type?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: string
+          pet_id?: string
+          read?: boolean
+          title?: string
+          tutor_email?: string
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pets: {
         Row: {
           address: string | null
@@ -169,6 +210,7 @@ export type Database = {
           evacuation_status: string | null
           food_status: string | null
           id: string
+          live_status: string | null
           medication_given: boolean | null
           notes: string | null
           pet_id: string
@@ -182,6 +224,7 @@ export type Database = {
           evacuation_status?: string | null
           food_status?: string | null
           id?: string
+          live_status?: string | null
           medication_given?: boolean | null
           notes?: string | null
           pet_id: string
@@ -195,6 +238,7 @@ export type Database = {
           evacuation_status?: string | null
           food_status?: string | null
           id?: string
+          live_status?: string | null
           medication_given?: boolean | null
           notes?: string | null
           pet_id?: string
