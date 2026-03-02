@@ -76,6 +76,17 @@ export const visitsService = {
     if (error) throw error;
     return data;
   },
+  
+  updateLiveStatus: async (visitId: string, liveStatus: string | null) => {
+    const { data, error } = await supabase
+      .from("visits")
+      .update({ live_status: liveStatus } as any)
+      .eq("id", visitId)
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  },
 };
 
 // ==========================================
@@ -151,7 +162,6 @@ export const dashboardService = {
     const active = pets?.filter((p) => p.status === "estável" || p.status === "monitoramento").length || 0;
     const medAlerts = pets?.filter((p) => p.medications && p.medications.trim() !== "").length || 0;
 
-    // Count visits in next 7 days (simplified - count recent visits)
     const { count } = await supabase
       .from("visits")
       .select("id", { count: "exact", head: true });
@@ -162,5 +172,43 @@ export const dashboardService = {
       medication_alerts: medAlerts,
       upcoming_visits: count || 0,
     };
+  },
+};
+
+// ==========================================
+// NOTIFICATIONS
+// ==========================================
+export const notificationsService = {
+  createForPet: async (petId: string, tutorEmail: string, type: string, title: string, message: string) => {
+    const { error } = await supabase
+      .from("notifications")
+      .insert({ pet_id: petId, tutor_email: tutorEmail, type, title, message } as any);
+    if (error) throw error;
+  },
+
+  listForTutor: async () => {
+    const { data, error } = await supabase
+      .from("notifications")
+      .select("*, pets(name, photo_url)" as any)
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (error) throw error;
+    return data || [];
+  },
+
+  markAsRead: async (id: string) => {
+    const { error } = await supabase
+      .from("notifications")
+      .update({ read: true } as any)
+      .eq("id", id);
+    if (error) throw error;
+  },
+
+  markAllAsRead: async () => {
+    const { error } = await supabase
+      .from("notifications")
+      .update({ read: true } as any)
+      .eq("read", false);
+    if (error) throw error;
   },
 };

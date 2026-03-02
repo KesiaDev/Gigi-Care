@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { ArrowLeft, Edit, Trash2, Plus, ExternalLink, AlertTriangle, Copy, Check, Share2 } from "lucide-react";
-import { petsService, visitsService, weightService } from "@/services/supabaseService";
+import { ArrowLeft, Edit, Trash2, Plus, ExternalLink, AlertTriangle, Copy, Check, Share2, Navigation, CheckCircle2, XCircle } from "lucide-react";
+import { petsService, visitsService, weightService, notificationsService } from "@/services/supabaseService";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import VisitForm from "@/components/admin/VisitForm";
 import PetForm from "@/components/admin/PetForm";
@@ -165,6 +166,60 @@ const AdminPetDetail = () => {
         </div>
       )}
 
+      {/* Live Status Buttons */}
+      <div className="bg-card rounded-2xl p-6 shadow-sm">
+        <h3 className="font-heading font-bold text-foreground text-lg mb-4 flex items-center gap-2">
+          <Navigation className="w-5 h-5 text-primary" /> Status ao Vivo
+        </h3>
+        <p className="text-sm text-muted-foreground mb-4">
+          Informe o tutor sobre seu deslocamento. {pet.tutor_email ? `Notificação será enviada para ${pet.tutor_email}.` : "⚠️ Cadastre o e-mail do tutor para enviar notificações."}
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <Button
+            variant="outline"
+            className="rounded-xl gap-2 border-blue-300 text-blue-700 hover:bg-blue-50"
+            onClick={async () => {
+              if (!visits[0]) { toast({ title: "Crie uma visita primeiro", variant: "destructive" }); return; }
+              await supabase.from("visits").update({ live_status: "a_caminho" } as any).eq("id", visits[0].id);
+              setVisits((prev) => [{ ...prev[0], live_status: "a_caminho" }, ...prev.slice(1)]);
+              if (pet.tutor_email) {
+                await notificationsService.createForPet(pet.id, pet.tutor_email, "a_caminho", "A caminho! 🚗", `A pet sitter está a caminho de ${pet.name}.`);
+              }
+              toast({ title: "Status atualizado!", description: "Tutor notificado: A caminho" });
+            }}
+          >
+            <Navigation className="w-4 h-4" /> A caminho
+          </Button>
+          <Button
+            variant="outline"
+            className="rounded-xl gap-2 border-green-300 text-green-700 hover:bg-green-50"
+            onClick={async () => {
+              if (!visits[0]) { toast({ title: "Crie uma visita primeiro", variant: "destructive" }); return; }
+              await supabase.from("visits").update({ live_status: "chegou" } as any).eq("id", visits[0].id);
+              setVisits((prev) => [{ ...prev[0], live_status: "chegou" }, ...prev.slice(1)]);
+              if (pet.tutor_email) {
+                await notificationsService.createForPet(pet.id, pet.tutor_email, "chegou", "Cheguei! ✅", `A pet sitter chegou para cuidar de ${pet.name}.`);
+              }
+              toast({ title: "Status atualizado!", description: "Tutor notificado: Chegou" });
+            }}
+          >
+            <CheckCircle2 className="w-4 h-4" /> Cheguei
+          </Button>
+          <Button
+            variant="outline"
+            className="rounded-xl gap-2"
+            onClick={async () => {
+              if (!visits[0]) return;
+              await supabase.from("visits").update({ live_status: null } as any).eq("id", visits[0].id);
+              setVisits((prev) => [{ ...prev[0], live_status: null }, ...prev.slice(1)]);
+              toast({ title: "Status limpo" });
+            }}
+          >
+            <XCircle className="w-4 h-4" /> Limpar status
+          </Button>
+        </div>
+      </div>
+
       {/* Visits */}
       <div className="bg-card rounded-2xl p-6 shadow-sm">
         <div className="flex items-center justify-between mb-4">
@@ -175,7 +230,20 @@ const AdminPetDetail = () => {
         </div>
 
         {showVisitForm && (
-          <VisitForm petId={pet.id} onSaved={(visit) => { setVisits([visit, ...visits]); setShowVisitForm(false); }} onCancel={() => setShowVisitForm(false)} />
+          <VisitForm petId={pet.id} onSaved={(visit) => {
+            setVisits([visit, ...visits]);
+            setShowVisitForm(false);
+            // Notify tutor about new visit
+            if (pet.tutor_email) {
+              notificationsService.createForPet(
+                pet.id,
+                pet.tutor_email,
+                "visit",
+                "Nova visita registrada 📋",
+                `Nova visita registrada para ${pet.name} em ${new Date(visit.date).toLocaleDateString("pt-BR")}.`
+              );
+            }
+          }} onCancel={() => setShowVisitForm(false)} />
         )}
 
         {visits.length === 0 ? (
@@ -186,7 +254,14 @@ const AdminPetDetail = () => {
               <div key={visit.id} className="bg-background rounded-xl p-4 border border-border">
                 <div className="flex items-center justify-between mb-2">
                   <p className="font-heading font-bold text-sm text-foreground">{new Date(visit.date).toLocaleDateString("pt-BR")}</p>
-                  <span className="text-xs text-muted-foreground">{visit.duration} min</span>
+                  <div className="flex items-center gap-2">
+                    {visit.live_status && (
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${visit.live_status === "a_caminho" ? "bg-blue-100 text-blue-800" : "bg-green-100 text-green-800"}`}>
+                        {visit.live_status === "a_caminho" ? "🚗 A caminho" : "✅ Chegou"}
+                      </span>
+                    )}
+                    <span className="text-xs text-muted-foreground">{visit.duration} min</span>
+                  </div>
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
                   <div><span className="text-muted-foreground">Alimentação:</span> <span className="text-foreground">{visit.food_status}</span></div>

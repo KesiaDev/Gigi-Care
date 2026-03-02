@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { PawPrint, LogOut, TrendingUp, Clock, Pill, Heart, ShieldCheck } from "lucide-react";
+import { notificationsService } from "@/services/supabaseService";
+import { PawPrint, LogOut, TrendingUp, Clock, Pill, Heart, ShieldCheck, Bell, MapPin, CheckCircle2, Navigation } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 
@@ -12,19 +13,27 @@ const statusColors: Record<string, string> = {
   "atenção": "bg-red-100 text-red-800",
 };
 
+const liveStatusConfig: Record<string, { label: string; icon: any; color: string }> = {
+  "a_caminho": { label: "A pet sitter está a caminho! 🚗", icon: Navigation, color: "bg-blue-100 text-blue-800 border-blue-200" },
+  "chegou": { label: "A pet sitter chegou! ✅", icon: CheckCircle2, color: "bg-green-100 text-green-800 border-green-200" },
+};
+
 const TutorDashboard = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [pets, setPets] = useState<any[]>([]);
   const [visits, setVisits] = useState<Record<string, any[]>>({});
   const [weights, setWeights] = useState<Record<string, any[]>>({});
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [showNotifications, setShowNotifications] = useState(false);
   const [loading, setLoading] = useState(true);
+
+  const unreadCount = notifications.filter((n: any) => !n.read).length;
 
   useEffect(() => {
     if (!user?.email) return;
 
     const fetchData = async () => {
-      // Get pets linked to this tutor's email
       const { data: petsData } = await supabase
         .from("pets")
         .select("*")
@@ -40,13 +49,12 @@ const TutorDashboard = () => {
       setPets(petsData);
       const petIds = petsData.map((p) => p.id);
 
-      // Fetch visits and weights for all pets
-      const [visitsRes, weightsRes] = await Promise.all([
+      const [visitsRes, weightsRes, notifs] = await Promise.all([
         supabase.from("visits").select("*").in("pet_id", petIds).order("date", { ascending: false }).limit(50),
         supabase.from("weight_history").select("*").in("pet_id", petIds).order("recorded_at", { ascending: true }),
+        notificationsService.listForTutor(),
       ]);
 
-      // Group by pet
       const groupedVisits: Record<string, any[]> = {};
       const groupedWeights: Record<string, any[]> = {};
 
@@ -65,15 +73,40 @@ const TutorDashboard = () => {
 
       setVisits(groupedVisits);
       setWeights(groupedWeights);
+      setNotifications(notifs);
       setLoading(false);
     };
 
     fetchData();
+
+    // Realtime notifications
+    const channel = supabase
+      .channel("tutor-notifications")
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "notifications" },
+        (payload) => {
+          const newNotif = payload.new as any;
+          if (newNotif.tutor_email === user.email) {
+            setNotifications((prev) => [newNotif, ...prev]);
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [user?.email]);
 
   const handleLogout = async () => {
     await logout();
     navigate("/tutor/login");
+  };
+
+  const handleMarkAllRead = async () => {
+    await notificationsService.markAllAsRead();
+    setNotifications((prev) => prev.map((n: any) => ({ ...n, read: true })));
   };
 
   if (loading) {
@@ -98,11 +131,72 @@ const TutorDashboard = () => {
               <p className="text-xs text-muted-foreground">{user?.email}</p>
             </div>
           </div>
-          <Button variant="ghost" size="sm" onClick={handleLogout} className="gap-2 text-muted-foreground">
-            <LogOut className="w-4 h-4" /> Sair
-          </Button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowNotifications(!showNotifications)}
+              className="relative w-10 h-10 rounded-xl bg-background border border-border flex items-center justify-center hover:bg-muted transition-colors"
+            >
+              <Bell className="w-5 h-5 text-muted-foreground" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 w-5 h-5 bg-destructive text-destructive-foreground text-[10px] font-bold rounded-full flex items-center justify-center">
+                  {unreadCount}
+                </span>
+              )}
+            </button>
+            <Button variant="ghost" size="sm" onClick={handleLogout} className="gap-2 text-muted-foreground">
+              <LogOut className="w-4 h-4" /> Sair
+            </Button>
+          </div>
         </div>
       </header>
+
+      {/* Notifications Panel */}
+      {showNotifications && (
+        <div className="max-w-2xl mx-auto px-4 pt-4">
+          <div className="bg-card rounded-2xl shadow-sm border border-border overflow-hidden">
+            <div className="flex items-center justify-between p-4 border-b border-border">
+              <h2 className="font-heading font-bold text-foreground text-sm">Notificações</h2>
+              {unreadCount > 0 && (
+                <button onClick={handleMarkAllRead} className="text-xs text-primary font-heading font-semibold hover:underline">
+                  Marcar todas como lidas
+                </button>
+              )}
+            </div>
+            <div className="max-h-80 overflow-y-auto">
+              {notifications.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-6">Nenhuma notificação</p>
+              ) : (
+                notifications.map((notif: any) => (
+                  <div
+                    key={notif.id}
+                    className={`px-4 py-3 border-b border-border last:border-0 ${!notif.read ? "bg-primary/5" : ""}`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
+                        notif.type === "a_caminho" ? "bg-blue-100" :
+                        notif.type === "chegou" ? "bg-green-100" :
+                        "bg-primary/10"
+                      }`}>
+                        {notif.type === "a_caminho" ? <Navigation className="w-4 h-4 text-blue-700" /> :
+                         notif.type === "chegou" ? <CheckCircle2 className="w-4 h-4 text-green-700" /> :
+                         <Bell className="w-4 h-4 text-primary" />}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-heading font-bold text-foreground">{notif.title}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">{notif.message}</p>
+                        <p className="text-[10px] text-muted-foreground mt-1">
+                          {new Date(notif.created_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
+                        </p>
+                      </div>
+                      {!notif.read && <div className="w-2 h-2 rounded-full bg-primary mt-2 flex-shrink-0" />}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       <main className="max-w-2xl mx-auto px-4 py-6 space-y-6">
         {pets.length === 0 ? (
@@ -118,9 +212,19 @@ const TutorDashboard = () => {
             const petVisits = visits[pet.id] || [];
             const petWeights = weights[pet.id] || [];
             const status = statusColors[pet.status] || "bg-muted text-muted-foreground";
+            const lastVisit = petVisits[0];
+            const liveStatus = lastVisit?.live_status ? liveStatusConfig[lastVisit.live_status] : null;
 
             return (
               <div key={pet.id} className="bg-card rounded-2xl shadow-sm overflow-hidden">
+                {/* Live Status Banner */}
+                {liveStatus && (
+                  <div className={`px-5 py-3 flex items-center gap-3 border-b ${liveStatus.color}`}>
+                    <liveStatus.icon className="w-5 h-5" />
+                    <p className="text-sm font-heading font-bold">{liveStatus.label}</p>
+                  </div>
+                )}
+
                 {/* Pet Header */}
                 <div className="h-48 bg-muted relative">
                   {pet.photo_url ? (
