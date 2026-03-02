@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Smartphone, BarChart3, Gift, Activity, ChevronRight, ShieldCheck } from "lucide-react";
+import { Smartphone, BarChart3, Gift, Activity, ChevronRight, ShieldCheck, MessageCircle, Syringe, Star, Camera } from "lucide-react";
 
 const tabs = [
   {
@@ -11,10 +11,31 @@ const tabs = [
   },
   {
     id: "report",
-    label: "Relatório de Visita",
-    icon: BarChart3,
-    title: "Relatório Completo por Visita",
-    description: "Após cada visita você recebe um relatório detalhado: alimentação, hidratação, comportamento, medicação e observações — com fotos e vídeos.",
+    label: "Relatório + Fotos",
+    icon: Camera,
+    title: "Relatório com Fotos da Visita",
+    description: "Após cada visita você recebe um relatório detalhado com fotos reais do seu pet — alimentação, hidratação, comportamento e momentos fofos capturados.",
+  },
+  {
+    id: "chat",
+    label: "Chat em Tempo Real",
+    icon: MessageCircle,
+    title: "Chat Direto com a Pet Sitter",
+    description: "Converse em tempo real com a Gigi pelo portal. Tire dúvidas, envie recados e acompanhe tudo sem sair da plataforma. 💬",
+  },
+  {
+    id: "vaccines",
+    label: "Vacinas",
+    icon: Syringe,
+    title: "Controle de Vacinas",
+    description: "Histórico completo de vacinas com alertas automáticos de vencimento. Nunca mais perca uma data importante. 💉",
+  },
+  {
+    id: "rating",
+    label: "Avaliação",
+    icon: Star,
+    title: "Avaliação de Visitas",
+    description: "Avalie cada visita com estrelas e feedback. Sua opinião ajuda a melhorar o cuidado continuamente. ⭐",
   },
   {
     id: "loyalty",
@@ -28,7 +49,7 @@ const tabs = [
     label: "Dashboard ao Vivo",
     icon: Activity,
     title: "Dashboard do Seu Pet",
-    description: "Acompanhe peso, humor, alimentação e histórico completo do seu pet em um painel visual e intuitivo — como um prontuário veterinário digital.",
+    description: "Acompanhe peso, humor, alimentação e histórico completo — com status em tempo real de quando a Gigi está a caminho ou chegou. 🚗",
   },
 ];
 
@@ -101,6 +122,83 @@ const ReportMockup = () => (
   </div>
 );
 
+const ChatMockup = () => (
+  <div className="bg-card rounded-2xl shadow-lg border border-border w-full max-w-[280px] mx-auto p-4 space-y-3">
+    <div className="flex items-center gap-2 border-b border-border pb-2">
+      <span className="text-lg">💬</span>
+      <div>
+        <p className="font-heading font-bold text-foreground text-xs">Chat — Luna</p>
+        <p className="text-[10px] text-muted-foreground">Pet Sitter • Online</p>
+      </div>
+      <span className="ml-auto w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+    </div>
+    <div className="space-y-2">
+      <div className="flex justify-start"><div className="bg-muted rounded-2xl rounded-bl-md px-3 py-2 text-[10px] text-foreground max-w-[75%]">Oi! A Luna está ótima, comeu tudo e brincou bastante! 🐾</div></div>
+      <div className="flex justify-end"><div className="bg-primary text-primary-foreground rounded-2xl rounded-br-md px-3 py-2 text-[10px] max-w-[75%]">Que bom! Ela tomou a medicação?</div></div>
+      <div className="flex justify-start"><div className="bg-muted rounded-2xl rounded-bl-md px-3 py-2 text-[10px] text-foreground max-w-[75%]">Sim! Dei junto com o petisco, aceitou bem ✅</div></div>
+    </div>
+    <div className="flex gap-2 pt-1 border-t border-border">
+      <div className="flex-1 bg-background rounded-xl border border-border px-3 py-1.5 text-[9px] text-muted-foreground">Digite sua mensagem...</div>
+      <div className="w-7 h-7 rounded-lg bg-primary flex items-center justify-center"><MessageCircle className="w-3 h-3 text-primary-foreground" /></div>
+    </div>
+  </div>
+);
+
+const VaccineMockup = () => (
+  <div className="bg-card rounded-2xl shadow-lg border border-border w-full max-w-[280px] mx-auto p-4 space-y-3">
+    <div className="flex items-center gap-2 border-b border-border pb-2">
+      <span className="text-lg">💉</span>
+      <p className="font-heading font-bold text-foreground text-xs">Vacinas — Luna</p>
+    </div>
+    {[
+      { name: "V10 (Polivalente)", date: "15/01/2026", exp: "15/01/2027", ok: true },
+      { name: "Antirrábica", date: "20/03/2025", exp: "20/03/2026", ok: false },
+      { name: "Giárdia", date: "10/08/2025", exp: "10/02/2026", ok: false },
+    ].map((v) => (
+      <div key={v.name} className="flex items-center gap-2">
+        <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${v.ok ? "bg-green-100" : "bg-destructive/10"}`}>
+          {v.ok ? <Syringe className="w-4 h-4 text-green-700" /> : <span className="text-xs">⚠️</span>}
+        </div>
+        <div className="flex-1">
+          <p className="text-[10px] font-heading font-bold text-foreground">{v.name}</p>
+          <p className={`text-[9px] ${v.ok ? "text-muted-foreground" : "text-destructive font-bold"}`}>
+            Vence: {v.exp} {!v.ok && "• VENCIDA"}
+          </p>
+        </div>
+      </div>
+    ))}
+    <div className="bg-destructive/5 rounded-xl p-2 border border-destructive/20 text-center">
+      <p className="text-[9px] font-bold text-destructive">⚠️ 2 vacinas precisam de atenção</p>
+    </div>
+  </div>
+);
+
+const RatingMockup = () => (
+  <div className="bg-card rounded-2xl shadow-lg border border-border w-full max-w-[280px] mx-auto p-4 space-y-3">
+    <div className="flex items-center gap-2 border-b border-border pb-2">
+      <span className="text-lg">⭐</span>
+      <div>
+        <p className="font-heading font-bold text-foreground text-xs">Avaliação da Visita</p>
+        <p className="text-[10px] text-muted-foreground">26 de fevereiro, 2026</p>
+      </div>
+    </div>
+    <div className="text-center py-2">
+      <div className="flex justify-center gap-1 mb-2">
+        {[1,2,3,4,5].map((s) => <Star key={s} className="w-6 h-6 text-yellow-400 fill-yellow-400" />)}
+      </div>
+      <p className="text-xs font-heading font-bold text-foreground">5.0 — Excelente!</p>
+    </div>
+    <div className="bg-background rounded-xl p-3 border border-border">
+      <p className="text-[10px] text-muted-foreground italic">"A Gigi cuidou super bem da Luna! Chegou no horário, mandou fotos lindas e a Luna ficou super calma. Recomendo demais! 💕"</p>
+      <p className="text-[9px] text-muted-foreground mt-1.5 font-heading font-semibold">— Marina S., tutora da Luna</p>
+    </div>
+    <div className="flex items-center justify-between text-[9px] text-muted-foreground bg-background rounded-xl p-2 border border-border">
+      <span>Média geral</span>
+      <span className="font-heading font-bold text-foreground flex items-center gap-1"><Star className="w-3 h-3 text-yellow-400 fill-yellow-400" /> 4.9 (23 avaliações)</span>
+    </div>
+  </div>
+);
+
 const LoyaltyMockup = () => {
   const total = 10;
   const completed = 7;
@@ -147,12 +245,16 @@ const DashboardMockup = () => (
       </div>
       <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
     </div>
+    <div className="bg-blue-50 rounded-xl p-2 border border-blue-200 flex items-center gap-2">
+      <span className="text-sm">🚗</span>
+      <p className="text-[10px] font-heading font-bold text-blue-800">A pet sitter está a caminho!</p>
+    </div>
     <div className="grid grid-cols-2 gap-2">
       {[
         { label: "Peso", value: "12.5 kg", trend: "↗ +0.3", icon: "⚖️" },
         { label: "Humor", value: "Feliz", trend: "Estável", icon: "😊" },
         { label: "Visitas", value: "7", trend: "Este mês: 3", icon: "📅" },
-        { label: "Saúde", value: "Ótima", trend: "Sem alertas", icon: "💚" },
+        { label: "Vacinas", value: "3/5 ok", trend: "2 alertas", icon: "💉" },
       ].map((item) => (
         <div key={item.label} className="bg-background rounded-xl p-2 border border-border">
           <div className="flex items-center gap-1 mb-1">
@@ -187,6 +289,9 @@ const DashboardMockup = () => (
 const mockups: Record<string, React.FC> = {
   card: CardMockup,
   report: ReportMockup,
+  chat: ChatMockup,
+  vaccines: VaccineMockup,
+  rating: RatingMockup,
   loyalty: LoyaltyMockup,
   dashboard: DashboardMockup,
 };
