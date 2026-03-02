@@ -1,39 +1,29 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { PawPrint, AlertTriangle, CalendarDays, Activity, Plus, ShieldCheck } from "lucide-react";
-import { dashboardService } from "@/services/supabaseService";
+import { PawPrint, AlertTriangle, CalendarDays, Activity, Plus, ExternalLink } from "lucide-react";
+import { dashboardService, petsService } from "@/services/supabaseService";
 
-const samplePet = {
-  name: "Luna",
-  species: "Cachorro",
-  breed: "Golden Retriever",
-  age: 3,
-  status: "estável",
-  photo_url: null,
-  tags: ["Castrada", "Vacinada", "Sociável"],
-  lastVisit: {
-    date: new Date().toISOString(),
-    food_status: "Comeu bem",
-    water_status: "Hidratada",
-    behavior_status: "Calma",
-    medication_given: false,
-  },
-};
-
-const statusLabels: Record<string, { label: string; color: string }> = {
-  "estável": { label: "Estável", color: "bg-green-100 text-green-800" },
-  "monitoramento": { label: "Em monitoramento", color: "bg-yellow-100 text-yellow-800" },
-  "atenção": { label: "Atenção", color: "bg-red-100 text-red-800" },
+const statusColors: Record<string, string> = {
+  "estável": "bg-green-100 text-green-800",
+  "monitoramento": "bg-yellow-100 text-yellow-800",
+  "atenção": "bg-red-100 text-red-800",
 };
 
 const AdminDashboard = () => {
   const [stats, setStats] = useState<any>(null);
+  const [pets, setPets] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    dashboardService.stats()
-      .then(setStats)
-      .catch(() => setStats({ total_pets: 0, active_pets: 0, medication_alerts: 0, upcoming_visits: 0 }))
+    Promise.all([dashboardService.stats(), petsService.list()])
+      .then(([statsData, petsData]) => {
+        setStats(statsData);
+        setPets(petsData);
+      })
+      .catch(() => {
+        setStats({ total_pets: 0, active_pets: 0, medication_alerts: 0, upcoming_visits: 0 });
+        setPets([]);
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -43,8 +33,6 @@ const AdminDashboard = () => {
     { label: "Alertas Medicação", value: stats?.medication_alerts ?? 0, icon: AlertTriangle, color: "bg-rose-soft" },
     { label: "Próximas Visitas", value: stats?.upcoming_visits ?? 0, icon: CalendarDays, color: "bg-blue-gray-soft" },
   ];
-
-  const status = statusLabels[samplePet.status];
 
   return (
     <div className="space-y-8">
@@ -85,63 +73,71 @@ const AdminDashboard = () => {
         </div>
       )}
 
-      {/* Exemplo de Cartão do Pet */}
+      {/* Lista de Pets Reais */}
       <div>
-        <h2 className="text-lg font-heading font-bold text-foreground mb-1">Exemplo de Cartão do Pet</h2>
-        <p className="text-xs text-muted-foreground mb-4">Assim ficará o cartão público de cada pet cadastrado</p>
-        
-        <div className="max-w-sm mx-auto">
-          <div className="bg-card rounded-3xl shadow-lg overflow-hidden border border-border">
-            <div className="h-44 bg-sage-soft relative flex items-center justify-center">
-              <span className="text-7xl">🐕</span>
-              <div className="absolute bottom-3 right-3">
-                <span className={`text-xs font-bold px-3 py-1.5 rounded-full ${status.color} shadow-sm`}>
-                  {status.label}
-                </span>
-              </div>
-            </div>
-
-            <div className="p-5 space-y-3">
-              <div className="text-center">
-                <h3 className="text-xl font-heading font-bold text-foreground">{samplePet.name}</h3>
-                <p className="text-sm text-muted-foreground mt-0.5">
-                  {samplePet.species} • {samplePet.breed} • {samplePet.age} anos
-                </p>
-              </div>
-
-              <div className="flex justify-center gap-2 flex-wrap">
-                {samplePet.tags.map((tag) => (
-                  <span key={tag} className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-muted text-muted-foreground">
-                    {tag}
-                  </span>
-                ))}
-              </div>
-
-              <div className="bg-background rounded-xl p-3 border border-border">
-                <p className="text-[10px] font-heading font-semibold text-muted-foreground mb-1">Última visita</p>
-                <p className="text-xs font-heading font-bold text-foreground">
-                  {new Date(samplePet.lastVisit.date).toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" })}
-                </p>
-                <div className="grid grid-cols-2 gap-1 mt-2 text-[10px] text-muted-foreground">
-                  <span>🍽️ {samplePet.lastVisit.food_status}</span>
-                  <span>💧 {samplePet.lastVisit.water_status}</span>
-                  <span>🧠 {samplePet.lastVisit.behavior_status}</span>
-                  <span>💊 N/A</span>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-center gap-2 pt-2 border-t border-border">
-                <ShieldCheck className="w-4 h-4 text-primary" />
-                <span className="text-xs font-heading font-bold text-primary">Gigi Care</span>
-                <span className="text-[10px] text-muted-foreground">• Cuidado com base veterinária</span>
-              </div>
-            </div>
-          </div>
-
-          <p className="text-center text-[10px] text-muted-foreground mt-3 italic">
-            ⬆️ Prévia ilustrativa — cadastre um pet real para gerar o cartão com QR Code
-          </p>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-heading font-bold text-foreground">Meus Pets</h2>
+          <Link to="/admin/pets" className="text-sm text-primary font-heading font-semibold hover:underline">
+            Ver todos →
+          </Link>
         </div>
+
+        {loading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="bg-card rounded-2xl p-6 animate-pulse h-40" />
+            ))}
+          </div>
+        ) : pets.length === 0 ? (
+          <div className="bg-card rounded-2xl p-8 text-center shadow-sm">
+            <span className="text-4xl mb-3 block">🐾</span>
+            <p className="text-muted-foreground text-sm">Nenhum pet cadastrado ainda.</p>
+            <Link to="/admin/pets/new" className="text-primary font-heading font-bold text-sm hover:underline mt-2 inline-block">
+              Cadastrar primeiro pet →
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {pets.map((pet) => (
+              <Link
+                key={pet.id}
+                to={`/admin/pets/${pet.id}`}
+                className="bg-card rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow group"
+              >
+                <div className="flex items-start gap-3">
+                  <div className="w-14 h-14 rounded-xl bg-sage-soft overflow-hidden flex-shrink-0">
+                    {pet.photo_url ? (
+                      <img src={pet.photo_url} alt={pet.name} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-2xl">🐾</div>
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-heading font-bold text-foreground group-hover:text-primary transition-colors truncate">{pet.name}</h3>
+                    <p className="text-xs text-muted-foreground">{pet.species} • {pet.breed || "Sem raça"}</p>
+                    <div className="flex items-center gap-2 mt-2">
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${statusColors[pet.status] || "bg-muted text-muted-foreground"}`}>
+                        {pet.status}
+                      </span>
+                      {pet.urgent_alert && (
+                        <AlertTriangle className="w-3.5 h-3.5 text-destructive" />
+                      )}
+                    </div>
+                  </div>
+                  <Link
+                    to={`/pet/${pet.id}`}
+                    target="_blank"
+                    onClick={(e) => e.stopPropagation()}
+                    className="text-muted-foreground hover:text-primary transition-colors mt-1"
+                    title="Ver cartão público"
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                  </Link>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
