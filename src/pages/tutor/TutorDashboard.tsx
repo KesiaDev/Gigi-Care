@@ -56,14 +56,18 @@ const TutorDashboard = () => {
       setPets(petsData);
       const petIds = petsData.map((p) => p.id);
 
-      const [visitsRes, weightsRes, notifs, vaccinesRes, photosRes, ratingsRes] = await Promise.all([
+      const [visitsRes, weightsRes, vaccinesRes, photosRes] = await Promise.all([
         supabase.from("visits").select("*").in("pet_id", petIds).order("date", { ascending: false }).limit(50),
         supabase.from("weight_history").select("*").in("pet_id", petIds).order("recorded_at", { ascending: true }),
-        notificationsService.listForTutor(),
         supabase.from("vaccines").select("*").in("pet_id", petIds).order("date_administered", { ascending: false }),
         supabase.from("visit_photos").select("*").in("pet_id", petIds).order("created_at", { ascending: false }),
-        supabase.from("visit_ratings").select("*").in("pet_id", petIds),
       ]);
+
+      // These may fail due to RLS, so handle gracefully
+      let notifs: any[] = [];
+      let ratingsRes: any = { data: [] };
+      try { notifs = await notificationsService.listForTutor(); } catch {}
+      try { ratingsRes = await supabase.from("visit_ratings").select("*").in("pet_id", petIds); } catch {}
 
       const groupedVisits: Record<string, any[]> = {};
       const groupedWeights: Record<string, any[]> = {};
