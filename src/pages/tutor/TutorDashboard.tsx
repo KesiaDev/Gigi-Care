@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { notificationsService } from "@/services/supabaseService";
+import { requestPushPermission, showLocalNotification } from "@/services/notificationService";
 import { PawPrint, LogOut, TrendingUp, Clock, Pill, Heart, ShieldCheck, Bell, MapPin, CheckCircle2, Navigation, Syringe, AlertTriangle, Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
@@ -108,6 +109,9 @@ const TutorDashboard = () => {
 
     fetchData();
 
+    // Request push permission
+    requestPushPermission();
+
     // Realtime notifications
     const channel = supabase
       .channel("tutor-notifications")
@@ -118,6 +122,7 @@ const TutorDashboard = () => {
           const newNotif = payload.new as any;
           if (newNotif.tutor_email === user.email) {
             setNotifications((prev) => [newNotif, ...prev]);
+            showLocalNotification(newNotif.title || "Nova atualização", newNotif.message || "");
           }
         }
       )

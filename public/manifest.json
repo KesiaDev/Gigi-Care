@@ -1,0 +1,17 @@
+{
+  "name": "Gio Pet Sitter",
+  "short_name": "GioPet",
+  "description": "Plataforma profissional de pet sitting",
+  "start_url": "/tutor/login",
+  "display": "standalone",
+  "background_color": "#f8f9fa",
+  "theme_color": "#7c9a72",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64",
+      "type": "image/x-icon"
+    }
+  ]
+}
