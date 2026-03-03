@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { ArrowLeft, Edit, Trash2, Plus, ExternalLink, AlertTriangle, Copy, Check, Share2, Navigation, CheckCircle2, XCircle } from "lucide-react";
 import { petsService, visitsService, weightService, notificationsService } from "@/services/supabaseService";
+import { sendEmailNotification } from "@/services/notificationService";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import VisitForm from "@/components/admin/VisitForm";
@@ -211,6 +212,7 @@ const AdminPetDetail = () => {
               setVisits((prev) => [{ ...prev[0], live_status: "a_caminho" }, ...prev.slice(1)]);
               if (pet.tutor_email) {
                 await notificationsService.createForPet(pet.id, pet.tutor_email, "a_caminho", "A caminho! 🚗", `A pet sitter está a caminho de ${pet.name}.`);
+                sendEmailNotification(pet.tutor_email, pet.name, "a_caminho", "A caminho! 🚗", `A pet sitter está a caminho de ${pet.name}.`);
               }
               toast({ title: "Status atualizado!", description: "Tutor notificado: A caminho" });
             }}
@@ -226,6 +228,7 @@ const AdminPetDetail = () => {
               setVisits((prev) => [{ ...prev[0], live_status: "chegou" }, ...prev.slice(1)]);
               if (pet.tutor_email) {
                 await notificationsService.createForPet(pet.id, pet.tutor_email, "chegou", "Cheguei! ✅", `A pet sitter chegou para cuidar de ${pet.name}.`);
+                sendEmailNotification(pet.tutor_email, pet.name, "chegou", "Cheguei! ✅", `A pet sitter chegou para cuidar de ${pet.name}.`);
               }
               toast({ title: "Status atualizado!", description: "Tutor notificado: Chegou" });
             }}
@@ -265,6 +268,13 @@ const AdminPetDetail = () => {
               notificationsService.createForPet(
                 pet.id,
                 pet.tutor_email,
+                "visit",
+                "Nova visita registrada 📋",
+                `Nova visita registrada para ${pet.name} em ${new Date(visit.date).toLocaleDateString("pt-BR")}.`
+              );
+              sendEmailNotification(
+                pet.tutor_email,
+                pet.name,
                 "visit",
                 "Nova visita registrada 📋",
                 `Nova visita registrada para ${pet.name} em ${new Date(visit.date).toLocaleDateString("pt-BR")}.`
