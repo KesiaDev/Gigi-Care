@@ -50,6 +50,8 @@ export type Database = {
         Row: {
           content: string
           created_at: string
+          deleted: boolean | null
+          edited_at: string | null
           id: string
           pet_id: string
           read: boolean | null
@@ -59,6 +61,8 @@ export type Database = {
         Insert: {
           content: string
           created_at?: string
+          deleted?: boolean | null
+          edited_at?: string | null
           id?: string
           pet_id: string
           read?: boolean | null
@@ -68,6 +72,8 @@ export type Database = {
         Update: {
           content?: string
           created_at?: string
+          deleted?: boolean | null
+          edited_at?: string | null
           id?: string
           pet_id?: string
           read?: boolean | null

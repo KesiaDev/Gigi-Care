@@ -321,7 +321,7 @@ const AdminPetDetail = () => {
 
       {/* Chat */}
       {user?.email && (
-        <PetChat petId={pet.id} senderType="admin" senderEmail={user.email} petName={pet.name} />
+        <PetChat petId={pet.id} senderType="admin" senderEmail={user.email} petName={pet.name} tutorName={pet.tutor_name || "Tutor"} sitterName="Giovanna" />
       )}
     </div>
   );

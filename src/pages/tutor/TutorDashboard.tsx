@@ -598,7 +598,7 @@ const TutorDashboard = () => {
 
       {/* Chat Widget */}
       {selectedChat && user?.email && (
-        <PetChat petId={selectedChat.id} senderType="tutor" senderEmail={user.email} petName={selectedChat.name} />
+        <PetChat petId={selectedChat.id} senderType="tutor" senderEmail={user.email} petName={selectedChat.name} tutorName={selectedChat.tutor_name || user.email} sitterName="Giovanna" />
       )}
     </div>
   );
