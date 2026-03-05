@@ -4,6 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { notificationsService } from "@/services/supabaseService";
 import { requestPushPermission, showLocalNotification } from "@/services/notificationService";
+import { useChatSound } from "@/hooks/useChatSound";
 import { PawPrint, LogOut, TrendingUp, Clock, Pill, Heart, ShieldCheck, Bell, MapPin, CheckCircle2, Navigation, Syringe, AlertTriangle, Camera, QrCode, Gift, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
@@ -24,6 +25,7 @@ const liveStatusConfig: Record<string, { label: string; icon: any; color: string
 const LOYALTY_TOTAL = 10;
 
 const TutorDashboard = () => {
+  const { playSound } = useChatSound();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [pets, setPets] = useState<any[]>([]);
@@ -126,6 +128,7 @@ const TutorDashboard = () => {
           if (newNotif.tutor_email === user.email) {
             setNotifications((prev) => [newNotif, ...prev]);
             showLocalNotification(newNotif.title || "Nova atualização", newNotif.message || "");
+            playSound();
           }
         }
       )
@@ -148,6 +151,7 @@ const TutorDashboard = () => {
                 [newVisit.pet_id]: [newVisit, ...(prev[newVisit.pet_id] || [])],
               }));
               showLocalNotification("Nova visita registrada! 📋", `Uma nova visita foi registrada para seu pet.`);
+              playSound();
             }
             return currentPets;
           });
@@ -172,6 +176,7 @@ const TutorDashboard = () => {
                 const statusInfo = liveStatusConfig[updated.live_status];
                 if (statusInfo) {
                   showLocalNotification(statusInfo.label, "Acompanhe em tempo real no seu dashboard!");
+                  playSound();
                 }
               }
             }
@@ -194,6 +199,7 @@ const TutorDashboard = () => {
             [newPhoto.visit_id]: [newPhoto, ...(prev[newPhoto.visit_id] || [])],
           }));
           showLocalNotification("Nova foto adicionada! 📸", "A pet sitter enviou uma foto do seu pet.");
+          playSound();
         }
       )
       .subscribe();
@@ -214,9 +220,36 @@ const TutorDashboard = () => {
                 [newVac.pet_id]: [newVac, ...(prev[newVac.pet_id] || [])],
               }));
               showLocalNotification("Vacina registrada! 💉", `Vacina "${newVac.name}" foi adicionada ao registro do seu pet.`);
+              playSound();
             }
             return currentPets;
           });
+        }
+      )
+      .subscribe();
+
+    // Realtime: chat messages from admin (sound + push notification)
+    const chatChannel = supabase
+      .channel("tutor-chat-global")
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "messages" },
+        (payload) => {
+          const msg = payload.new as any;
+          if (msg.sender_type === "admin") {
+            setPets((currentPets) => {
+              const petIds = currentPets.map(p => p.id);
+              if (petIds.includes(msg.pet_id)) {
+                playSound();
+                const pet = currentPets.find(p => p.id === msg.pet_id);
+                showLocalNotification(
+                  `💬 Nova mensagem sobre ${pet?.name || "seu pet"}`,
+                  msg.content?.substring(0, 80) || "Nova mensagem da pet sitter"
+                );
+              }
+              return currentPets;
+            });
+          }
         }
       )
       .subscribe();
@@ -226,8 +259,9 @@ const TutorDashboard = () => {
       supabase.removeChannel(visitsChannel);
       supabase.removeChannel(photosChannel);
       supabase.removeChannel(vaccinesChannel);
+      supabase.removeChannel(chatChannel);
     };
-  }, [user?.email]);
+  }, [user?.email, playSound]);
 
   const handleLogout = async () => {
     await logout();
