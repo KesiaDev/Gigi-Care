@@ -4,6 +4,8 @@ import { ArrowLeft, Edit, Trash2, Plus, ExternalLink, AlertTriangle, Copy, Check
 import { petsService, visitsService, weightService, notificationsService } from "@/services/supabaseService";
 import { sendEmailNotification } from "@/services/notificationService";
 import { supabase } from "@/integrations/supabase/client";
+import { useChatSound } from "@/hooks/useChatSound";
+import { showLocalNotification } from "@/services/notificationService";
 import { Button } from "@/components/ui/button";
 import VisitForm from "@/components/admin/VisitForm";
 import VisitPhotos from "@/components/admin/VisitPhotos";
@@ -22,6 +24,7 @@ const statusColors: Record<string, string> = {
 };
 
 const AdminPetDetail = () => {
+  const { playSound } = useChatSound();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -62,6 +65,29 @@ const AdminPetDetail = () => {
       .catch(() => navigate("/admin/pets"))
       .finally(() => setLoading(false));
   }, [id]);
+
+  // Realtime: notify admin with sound when tutor sends a chat message
+  useEffect(() => {
+    if (!id || isNew) return;
+    const channel = supabase
+      .channel(`admin-chat-notify-${id}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "messages", filter: `pet_id=eq.${id}` },
+        (payload) => {
+          const msg = payload.new as any;
+          if (msg.sender_type === "tutor") {
+            playSound();
+            showLocalNotification(
+              `💬 Nova mensagem do tutor`,
+              msg.content?.substring(0, 80) || "Nova mensagem recebida"
+            );
+          }
+        }
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [id, isNew, playSound]);
 
   const handleDelete = async () => {
     if (!id || !confirm("Tem certeza que deseja excluir este pet?")) return;
