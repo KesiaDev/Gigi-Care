@@ -103,6 +103,57 @@ const AdminPetDetail = () => {
     try { await petsService.delete(id); navigate("/admin/pets"); } catch {}
   };
 
+  /** Delete a single visit with confirmation */
+  const handleDeleteVisit = async () => {
+    if (!deletingVisitId) return;
+    try {
+      await visitsService.delete(deletingVisitId);
+      setVisits((prev) => prev.filter((v) => v.id !== deletingVisitId));
+      toast({ title: "Visita excluída", description: "O registro foi removido com sucesso." });
+    } catch (err: any) {
+      toast({ title: "Erro ao excluir", description: err.message, variant: "destructive" });
+    }
+    setDeletingVisitId(null);
+  };
+
+  /** Duplicate a visit (copy all fields except id) */
+  const handleDuplicateVisit = async (visit: any) => {
+    try {
+      const { id: _id, created_at: _ca, live_status: _ls, ...rest } = visit;
+      const today = new Date();
+      const localDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+      const dup = await visitsService.create({ ...rest, date: localDate });
+      setVisits((prev) => [dup, ...prev]);
+      toast({ title: "Visita duplicada", description: "Uma cópia da visita foi criada com a data de hoje." });
+    } catch (err: any) {
+      toast({ title: "Erro ao duplicar", description: err.message, variant: "destructive" });
+    }
+  };
+
+  /** Helper: group visits by date for display */
+  const groupVisitsByDate = (visitsList: any[]) => {
+    const groups: Record<string, any[]> = {};
+    visitsList.forEach((v) => {
+      const key = v.date || "Sem data";
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(v);
+    });
+    return Object.entries(groups).sort(([a], [b]) => b.localeCompare(a));
+  };
+
+  /** Live status badge component */
+  const getStatusBadge = (status: string | null) => {
+    if (!status) return null;
+    const map: Record<string, { label: string; classes: string }> = {
+      a_caminho: { label: "🚗 A caminho", classes: "bg-blue-100 text-blue-800" },
+      chegou: { label: "🟢 Chegou", classes: "bg-green-100 text-green-800" },
+      em_andamento: { label: "⏳ Em andamento", classes: "bg-yellow-100 text-yellow-800" },
+      finalizada: { label: "✔ Finalizada", classes: "bg-emerald-100 text-emerald-800" },
+    };
+    const s = map[status] || { label: status, classes: "bg-muted text-muted-foreground" };
+    return <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${s.classes}`}>{s.label}</span>;
+  };
+
   const handleCopyLink = () => {
     const url = `${window.location.origin}/pet/${id}`;
     navigator.clipboard.writeText(url);
