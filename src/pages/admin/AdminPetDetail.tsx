@@ -42,6 +42,8 @@ const AdminPetDetail = () => {
   const [visitPhotos, setVisitPhotos] = useState<Record<string, any[]>>({});
   const [loading, setLoading] = useState(true);
   const [showVisitForm, setShowVisitForm] = useState(false);
+  const [editingVisit, setEditingVisit] = useState<any>(null);
+  const [deletingVisitId, setDeletingVisitId] = useState<string | null>(null);
   const [showShareCard, setShowShareCard] = useState(false);
   const [copied, setCopied] = useState(false);
   const { toast } = useToast();
