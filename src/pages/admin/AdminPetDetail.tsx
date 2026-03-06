@@ -293,9 +293,14 @@ const AdminPetDetail = () => {
             variant="outline"
             className="rounded-xl gap-2 border-blue-300 text-blue-700 hover:bg-blue-50"
             onClick={async () => {
-              if (!visits[0]) { toast({ title: "Crie uma visita primeiro", variant: "destructive" }); return; }
-              await supabase.from("visits").update({ live_status: "a_caminho" } as any).eq("id", visits[0].id);
-              setVisits((prev) => [{ ...prev[0], live_status: "a_caminho" }, ...prev.slice(1)]);
+              let targetVisit = visits[0];
+              if (!targetVisit) {
+                targetVisit = await visitsService.create({ pet_id: pet.id, live_status: "a_caminho" });
+                setVisits([targetVisit]);
+              } else {
+                await supabase.from("visits").update({ live_status: "a_caminho" } as any).eq("id", targetVisit.id);
+                setVisits((prev) => [{ ...prev[0], live_status: "a_caminho" }, ...prev.slice(1)]);
+              }
               if (pet.tutor_email) {
                 await notificationsService.createForPet(pet.id, pet.tutor_email, "a_caminho", "A caminho! 🚗", `A pet sitter está a caminho de ${pet.name}.`);
                 sendEmailNotification(pet.tutor_email, pet.name, "a_caminho", "A caminho! 🚗", `A pet sitter está a caminho de ${pet.name}.`);
@@ -309,9 +314,14 @@ const AdminPetDetail = () => {
             variant="outline"
             className="rounded-xl gap-2 border-green-300 text-green-700 hover:bg-green-50"
             onClick={async () => {
-              if (!visits[0]) { toast({ title: "Crie uma visita primeiro", variant: "destructive" }); return; }
-              await supabase.from("visits").update({ live_status: "chegou" } as any).eq("id", visits[0].id);
-              setVisits((prev) => [{ ...prev[0], live_status: "chegou" }, ...prev.slice(1)]);
+              let targetVisit = visits[0];
+              if (!targetVisit) {
+                targetVisit = await visitsService.create({ pet_id: pet.id, live_status: "chegou" });
+                setVisits([targetVisit]);
+              } else {
+                await supabase.from("visits").update({ live_status: "chegou" } as any).eq("id", targetVisit.id);
+                setVisits((prev) => [{ ...prev[0], live_status: "chegou" }, ...prev.slice(1)]);
+              }
               if (pet.tutor_email) {
                 await notificationsService.createForPet(pet.id, pet.tutor_email, "chegou", "Cheguei! ✅", `A pet sitter chegou para cuidar de ${pet.name}.`);
                 sendEmailNotification(pet.tutor_email, pet.name, "chegou", "Cheguei! ✅", `A pet sitter chegou para cuidar de ${pet.name}.`);
@@ -340,9 +350,21 @@ const AdminPetDetail = () => {
       <div className="bg-card rounded-2xl p-6 shadow-sm">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-heading font-bold text-foreground text-lg">🐾 Histórico de Visitas</h3>
-          <Button size="sm" className="rounded-xl" onClick={() => { setEditingVisit(null); setShowVisitForm(!showVisitForm); }}>
-            <Plus className="w-4 h-4 mr-1" /> Nova Visita
-          </Button>
+          {(() => {
+            const currentStatus = visits[0]?.live_status;
+            const canCreate = currentStatus === "chegou" || currentStatus === "em_andamento";
+            return (
+              <Button
+                size="sm"
+                className="rounded-xl"
+                disabled={!canCreate}
+                title={!canCreate ? "Clique em 'Cheguei' antes de registrar uma visita" : ""}
+                onClick={() => { setEditingVisit(null); setShowVisitForm(!showVisitForm); }}
+              >
+                <Plus className="w-4 h-4 mr-1" /> Nova Visita
+              </Button>
+            );
+          })()}
         </div>
 
         {/* New visit form */}
