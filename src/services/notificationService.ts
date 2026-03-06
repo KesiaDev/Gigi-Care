@@ -36,7 +36,7 @@ export const requestPushPermission = async (): Promise<boolean> => {
 /**
  * Show a local push notification (for PWA)
  */
-export const showLocalNotification = (title: string, body: string, icon = "/favicon.ico") => {
+export const showLocalNotification = (title: string, body: string, icon = "/icons/paw-notification.png") => {
   if (!("Notification" in window) || Notification.permission !== "granted") return;
   
   if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
@@ -44,8 +44,9 @@ export const showLocalNotification = (title: string, body: string, icon = "/favi
       registration.showNotification(title, {
         body,
         icon,
-        badge: icon,
+        badge: "/icons/paw-notification.png",
         tag: `gio-pet-${Date.now()}`,
+        vibrate: [200, 100, 200],
       } as NotificationOptions);
     });
   } else {
