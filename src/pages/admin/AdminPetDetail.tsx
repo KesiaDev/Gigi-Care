@@ -340,9 +340,21 @@ const AdminPetDetail = () => {
       <div className="bg-card rounded-2xl p-6 shadow-sm">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-heading font-bold text-foreground text-lg">🐾 Histórico de Visitas</h3>
-          <Button size="sm" className="rounded-xl" onClick={() => { setEditingVisit(null); setShowVisitForm(!showVisitForm); }}>
-            <Plus className="w-4 h-4 mr-1" /> Nova Visita
-          </Button>
+          {(() => {
+            const currentStatus = visits[0]?.live_status;
+            const canCreate = currentStatus === "chegou" || currentStatus === "em_andamento";
+            return (
+              <Button
+                size="sm"
+                className="rounded-xl"
+                disabled={!canCreate}
+                title={!canCreate ? "Clique em 'Cheguei' antes de registrar uma visita" : ""}
+                onClick={() => { setEditingVisit(null); setShowVisitForm(!showVisitForm); }}
+              >
+                <Plus className="w-4 h-4 mr-1" /> Nova Visita
+              </Button>
+            );
+          })()}
         </div>
 
         {/* New visit form */}
