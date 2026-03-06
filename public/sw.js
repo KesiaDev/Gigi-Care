@@ -11,12 +11,12 @@ self.addEventListener("activate", (event) => {
 
 // Handle push notifications
 self.addEventListener("push", (event) => {
-  const data = event.data ? event.data.json() : { title: "Gio Pet Sitter", body: "Nova atualização!" };
+  const data = event.data ? event.data.json() : { title: "🐾 Gio Pet Sitter", body: "Nova atualização!" };
   event.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,
-      icon: "/favicon.ico",
-      badge: "/favicon.ico",
+      icon: "/icons/paw-notification.png",
+      badge: "/icons/paw-notification.png",
       vibrate: [200, 100, 200],
     })
   );
