@@ -339,71 +339,124 @@ const AdminPetDetail = () => {
       {/* Visits */}
       <div className="bg-card rounded-2xl p-6 shadow-sm">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="font-heading font-bold text-foreground text-lg">Histórico de Visitas</h3>
-          <Button size="sm" className="rounded-xl" onClick={() => setShowVisitForm(!showVisitForm)}>
+          <h3 className="font-heading font-bold text-foreground text-lg">🐾 Histórico de Visitas</h3>
+          <Button size="sm" className="rounded-xl" onClick={() => { setEditingVisit(null); setShowVisitForm(!showVisitForm); }}>
             <Plus className="w-4 h-4 mr-1" /> Nova Visita
           </Button>
         </div>
 
-        {showVisitForm && (
+        {/* New visit form */}
+        {showVisitForm && !editingVisit && (
           <VisitForm petId={pet.id} onSaved={(visit) => {
             setVisits([visit, ...visits]);
             setShowVisitForm(false);
-            // Notify tutor about new visit
             if (pet.tutor_email) {
-              notificationsService.createForPet(
-                pet.id,
-                pet.tutor_email,
-                "visit",
-                "Nova visita registrada 📋",
-                `Nova visita registrada para ${pet.name} em ${new Date(visit.date).toLocaleDateString("pt-BR")}.`
-              );
-              sendEmailNotification(
-                pet.tutor_email,
-                pet.name,
-                "visit",
-                "Nova visita registrada 📋",
-                `Nova visita registrada para ${pet.name} em ${new Date(visit.date).toLocaleDateString("pt-BR")}.`
-              );
+              notificationsService.createForPet(pet.id, pet.tutor_email, "visit", "Nova visita registrada 📋", `Nova visita registrada para ${pet.name} em ${new Date(visit.date).toLocaleDateString("pt-BR")}.`);
+              sendEmailNotification(pet.tutor_email, pet.name, "visit", "Nova visita registrada 📋", `Nova visita registrada para ${pet.name} em ${new Date(visit.date).toLocaleDateString("pt-BR")}.`);
             }
           }} onCancel={() => setShowVisitForm(false)} />
+        )}
+
+        {/* Edit visit form */}
+        {editingVisit && (
+          <VisitForm petId={pet.id} initialData={editingVisit} onSaved={(updated) => {
+            setVisits((prev) => prev.map((v) => v.id === updated.id ? updated : v));
+            setEditingVisit(null);
+            toast({ title: "Visita atualizada! ✅" });
+          }} onCancel={() => setEditingVisit(null)} />
         )}
 
         {visits.length === 0 ? (
           <p className="text-sm text-muted-foreground text-center py-8">Nenhuma visita registrada</p>
         ) : (
-          <div className="space-y-3">
-            {visits.map((visit) => (
-              <div key={visit.id} className="bg-background rounded-xl p-4 border border-border">
-                <div className="flex items-center justify-between mb-2">
-                  <p className="font-heading font-bold text-sm text-foreground">{new Date(visit.date).toLocaleDateString("pt-BR")}</p>
-                  <div className="flex items-center gap-2">
-                    {visit.live_status && (
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${visit.live_status === "a_caminho" ? "bg-blue-100 text-blue-800" : "bg-green-100 text-green-800"}`}>
-                        {visit.live_status === "a_caminho" ? "🚗 A caminho" : "✅ Chegou"}
-                      </span>
-                    )}
-                    <span className="text-xs text-muted-foreground">{visit.duration} min</span>
-                  </div>
+          <div className="space-y-5">
+            {groupVisitsByDate(visits).map(([dateKey, dateVisits]) => (
+              <div key={dateKey}>
+                {/* Date group header */}
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="text-xs font-heading font-bold text-primary bg-primary/10 px-3 py-1 rounded-full">
+                    📅 {new Date(dateKey + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short", year: "numeric" })}
+                  </span>
+                  <span className="text-[10px] text-muted-foreground">{dateVisits.length} visita{dateVisits.length > 1 ? "s" : ""}</span>
                 </div>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
-                  <div><span className="text-muted-foreground">Alimentação:</span> <span className="text-foreground">{visit.food_status}</span></div>
-                  <div><span className="text-muted-foreground">Água:</span> <span className="text-foreground">{visit.water_status}</span></div>
-                  <div><span className="text-muted-foreground">Evacuação:</span> <span className="text-foreground">{visit.evacuation_status || "—"}</span></div>
-                  <div><span className="text-muted-foreground">Medicação:</span> <span className="text-foreground">{visit.medication_given ? "✅ Sim" : "❌ Não"}</span></div>
+
+                <div className="space-y-3">
+                  {dateVisits.map((visit) => (
+                    <div key={visit.id} className="bg-background rounded-xl p-4 border border-border group hover:border-primary/30 transition-colors">
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-2">
+                          {getStatusBadge(visit.live_status)}
+                          {visit.duration && (
+                            <span className="text-xs text-muted-foreground flex items-center gap-1">
+                              <Clock className="w-3 h-3" /> {visit.duration} min
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Action menu */}
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <MoreVertical className="w-4 h-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="rounded-xl">
+                            <DropdownMenuItem onClick={() => { setShowVisitForm(false); setEditingVisit(visit); }} className="gap-2">
+                              <Edit className="w-3.5 h-3.5" /> Editar visita
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleDuplicateVisit(visit)} className="gap-2">
+                              <Copy className="w-3.5 h-3.5" /> Duplicar visita
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setDeletingVisitId(visit.id)} className="gap-2 text-destructive focus:text-destructive">
+                              <Trash2 className="w-3.5 h-3.5" /> Excluir visita
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+                        <div><span className="text-muted-foreground">Alimentação:</span> <span className="text-foreground">{visit.food_status}</span></div>
+                        <div><span className="text-muted-foreground">Água:</span> <span className="text-foreground">{visit.water_status}</span></div>
+                        <div><span className="text-muted-foreground">Evacuação:</span> <span className="text-foreground">{visit.evacuation_status || "—"}</span></div>
+                        <div><span className="text-muted-foreground">Medicação:</span> <span className="text-foreground">{visit.medication_given ? "✅ Sim" : "❌ Não"}</span></div>
+                      </div>
+                      {visit.behavior_status && visit.behavior_status !== "Tranquilo" && (
+                        <p className="text-xs text-muted-foreground mt-1">Comportamento: <span className="text-foreground font-medium">{visit.behavior_status}</span></p>
+                      )}
+                      {visit.notes && <p className="text-xs text-muted-foreground mt-2 italic">📝 {visit.notes}</p>}
+
+                      <VisitPhotos
+                        visitId={visit.id}
+                        petId={pet.id}
+                        photos={visitPhotos[visit.id] || []}
+                        onPhotosChange={(photos) => setVisitPhotos((prev) => ({ ...prev, [visit.id]: photos }))}
+                      />
+                    </div>
+                  ))}
                 </div>
-                {visit.notes && <p className="text-xs text-muted-foreground mt-2">{visit.notes}</p>}
-                <VisitPhotos
-                  visitId={visit.id}
-                  petId={pet.id}
-                  photos={visitPhotos[visit.id] || []}
-                  onPhotosChange={(photos) => setVisitPhotos((prev) => ({ ...prev, [visit.id]: photos }))}
-                />
               </div>
             ))}
           </div>
         )}
       </div>
+
+      {/* Delete visit confirmation dialog */}
+      <AlertDialog open={!!deletingVisitId} onOpenChange={(open) => !open && setDeletingVisitId(null)}>
+        <AlertDialogContent className="rounded-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>🐾 Excluir visita?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir esta visita? Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="rounded-xl">Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteVisit} className="rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Chat */}
       {user?.email && (
