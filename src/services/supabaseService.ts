@@ -77,6 +77,25 @@ export const visitsService = {
     return data;
   },
   
+  update: async (visitId: string, data: any) => {
+    const { data: updated, error } = await supabase
+      .from("visits")
+      .update(data)
+      .eq("id", visitId)
+      .select()
+      .single();
+    if (error) throw error;
+    return updated;
+  },
+
+  delete: async (visitId: string) => {
+    const { error } = await supabase
+      .from("visits")
+      .delete()
+      .eq("id", visitId);
+    if (error) throw error;
+  },
+
   updateLiveStatus: async (visitId: string, liveStatus: string | null) => {
     const { data, error } = await supabase
       .from("visits")
