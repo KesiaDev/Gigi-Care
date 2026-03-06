@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { visitsService } from "@/services/supabaseService";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -7,14 +7,18 @@ import { Checkbox } from "@/components/ui/checkbox";
 
 interface VisitFormProps {
   petId: string;
+  /** When provided, the form enters edit mode and pre-fills fields */
+  initialData?: any;
   onSaved: (visit: any) => void;
   onCancel: () => void;
 }
 
-const VisitForm = ({ petId, onSaved, onCancel }: VisitFormProps) => {
+const VisitForm = ({ petId, initialData, onSaved, onCancel }: VisitFormProps) => {
+  const isEditing = !!initialData;
+
   const today = new Date();
   const localDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-  
+
   const [form, setForm] = useState({
     date: localDate,
     duration: "",
@@ -27,21 +31,52 @@ const VisitForm = ({ petId, onSaved, onCancel }: VisitFormProps) => {
   });
   const [saving, setSaving] = useState(false);
 
+  // Pre-fill form when editing
+  useEffect(() => {
+    if (initialData) {
+      setForm({
+        date: initialData.date || localDate,
+        duration: initialData.duration != null ? String(initialData.duration) : "",
+        food_status: initialData.food_status || "Normal",
+        water_status: initialData.water_status || "Normal",
+        evacuation_status: initialData.evacuation_status || "Normal",
+        medication_given: !!initialData.medication_given,
+        behavior_status: initialData.behavior_status || "Tranquilo",
+        notes: initialData.notes || "",
+      });
+    }
+  }, [initialData]);
+
   const handleChange = (field: string, value: any) => setForm((p) => ({ ...p, [field]: value }));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     try {
-      const payload = { pet_id: petId, ...form, duration: form.duration ? Number(form.duration) : null };
-      const visit = await visitsService.create(payload);
-    } catch (err: any) { alert(err.message || "Erro ao salvar visita"); }
+      const payload = {
+        ...(isEditing ? {} : { pet_id: petId }),
+        ...form,
+        duration: form.duration ? Number(form.duration) : null,
+      };
+
+      let visit;
+      if (isEditing) {
+        visit = await visitsService.update(initialData.id, payload);
+      } else {
+        visit = await visitsService.create({ pet_id: petId, ...payload });
+      }
+      onSaved(visit);
+    } catch (err: any) {
+      alert(err.message || "Erro ao salvar visita");
+    }
     setSaving(false);
   };
 
   return (
     <form onSubmit={handleSubmit} className="bg-background rounded-xl p-4 border border-border mb-4 space-y-4">
-      <h4 className="font-heading font-bold text-foreground text-sm">Nova Visita</h4>
+      <h4 className="font-heading font-bold text-foreground text-sm">
+        {isEditing ? "✏️ Editar Visita" : "🐾 Nova Visita"}
+      </h4>
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
         <div className="space-y-1">
           <label className="text-xs font-heading font-semibold text-foreground">Data</label>
@@ -86,7 +121,9 @@ const VisitForm = ({ petId, onSaved, onCancel }: VisitFormProps) => {
       </div>
       <div className="flex gap-2 justify-end">
         <Button type="button" variant="outline" size="sm" onClick={onCancel} className="rounded-xl">Cancelar</Button>
-        <Button type="submit" size="sm" disabled={saving} className="rounded-xl">{saving ? "Salvando..." : "Salvar Visita"}</Button>
+        <Button type="submit" size="sm" disabled={saving} className="rounded-xl">
+          {saving ? "Salvando..." : isEditing ? "Salvar Alterações" : "Salvar Visita"}
+        </Button>
       </div>
     </form>
   );
