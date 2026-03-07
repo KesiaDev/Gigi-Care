@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { sendEmailNotification } from "@/services/notificationService";
 import {
   MessageCircle, Send, X, MoreVertical, Pencil, Trash2,
   Volume2, VolumeX, PawPrint, Check, XCircle
@@ -20,6 +21,7 @@ interface PetChatProps {
   senderEmail: string;
   petName: string;
   tutorName?: string;
+  tutorEmail?: string;
   sitterName?: string;
 }
 
