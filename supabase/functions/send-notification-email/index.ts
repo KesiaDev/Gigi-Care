@@ -34,6 +34,7 @@ serve(async (req) => {
       visit: "📋",
       vaccine: "💉",
       chat: "💬",
+      loyalty: "🎁",
     };
 
     const htmlContent = `
