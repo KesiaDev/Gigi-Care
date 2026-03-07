@@ -1,0 +1,1 @@
+ALTER TABLE public.pets ADD COLUMN IF NOT EXISTS loyalty_stamps integer NOT NULL DEFAULT 0;
