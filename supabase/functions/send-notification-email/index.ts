@@ -33,6 +33,7 @@ serve(async (req) => {
       chegou: "✅",
       visit: "📋",
       vaccine: "💉",
+      chat: "💬",
     };
 
     const htmlContent = `

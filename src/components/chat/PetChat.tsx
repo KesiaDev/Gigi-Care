@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { sendEmailNotification } from "@/services/notificationService";
 import {
   MessageCircle, Send, X, MoreVertical, Pencil, Trash2,
   Volume2, VolumeX, PawPrint, Check, XCircle
@@ -20,6 +21,7 @@ interface PetChatProps {
   senderEmail: string;
   petName: string;
   tutorName?: string;
+  tutorEmail?: string;
   sitterName?: string;
 }
 
@@ -30,6 +32,7 @@ const PetChat = ({
   senderEmail,
   petName,
   tutorName = "Tutor",
+  tutorEmail,
   sitterName = "Giovanna",
 }: PetChatProps) => {
   const [messages, setMessages] = useState<any[]>([]);
@@ -136,16 +139,28 @@ const PetChat = ({
   const handleSend = async () => {
     if (!input.trim()) return;
     setSending(true);
+    const messageContent = input.trim();
     await supabase.from("messages").insert({
       pet_id: petId,
       sender_type: senderType,
       sender_email: senderEmail,
-      content: input.trim(),
+      content: messageContent,
     } as any);
+    
+    // Send email notification to the other party
+    if (senderType === "admin" && tutorEmail) {
+      sendEmailNotification(
+        tutorEmail,
+        petName,
+        "chat",
+        `💬 Nova mensagem sobre ${petName}`,
+        `${sitterName} enviou uma mensagem: "${messageContent.substring(0, 100)}${messageContent.length > 100 ? "..." : ""}"`
+      );
+    }
+    
     setInput("");
     setSending(false);
   };
-
   // ─── Edit message ──────────────────────────────────────────────────────
   const handleEditSave = async (msgId: string) => {
     if (!editText.trim()) return;
