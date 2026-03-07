@@ -382,8 +382,9 @@ const TutorDashboard = () => {
             const lastVisit = petVisits[0];
             const liveStatus = lastVisit?.live_status ? liveStatusConfig[lastVisit.live_status] : null;
             const expiredVaccines = petVaccines.filter((v: any) => v.expiration_date && new Date(v.expiration_date) < new Date());
-            const loyaltyCount = petVisits.length % LOYALTY_TOTAL;
-            const loyaltyCycles = Math.floor(petVisits.length / LOYALTY_TOTAL);
+            const stamps = pet.loyalty_stamps || 0;
+            const loyaltyCount = stamps % LOYALTY_TOTAL;
+            const loyaltyCycles = Math.floor(stamps / LOYALTY_TOTAL);
 
             return (
               <div key={pet.id} className="bg-card rounded-2xl shadow-sm overflow-hidden">
@@ -471,9 +472,9 @@ const TutorDashboard = () => {
                       ))}
                     </div>
                     <p className="text-[10px] text-muted-foreground mt-2">
-                      {loyaltyCount}/{LOYALTY_TOTAL} visitas — {loyaltyCount === LOYALTY_TOTAL - 1
-                        ? "🎁 Próxima visita é gratuita!"
-                        : `Faltam ${LOYALTY_TOTAL - loyaltyCount} para a visita gratuita`}
+                      {loyaltyCount}/{LOYALTY_TOTAL} serviços — {loyaltyCount === LOYALTY_TOTAL - 1
+                        ? "🎁 Próximo serviço é gratuito!"
+                        : `Faltam ${LOYALTY_TOTAL - loyaltyCount} para o serviço gratuito`}
                     </p>
                   </div>
 

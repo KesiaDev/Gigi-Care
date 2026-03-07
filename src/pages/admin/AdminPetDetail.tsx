@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { ArrowLeft, Edit, Trash2, Plus, ExternalLink, AlertTriangle, Copy, Check, Share2, Navigation, CheckCircle2, XCircle, MoreVertical, Camera, Clock } from "lucide-react";
+import { ArrowLeft, Edit, Trash2, Plus, ExternalLink, AlertTriangle, Copy, Check, Share2, Navigation, CheckCircle2, XCircle, MoreVertical, Camera, Clock, Gift, Stamp } from "lucide-react";
 import { petsService, visitsService, weightService, notificationsService } from "@/services/supabaseService";
 import { sendEmailNotification } from "@/services/notificationService";
 import { supabase } from "@/integrations/supabase/client";
@@ -276,6 +276,82 @@ const AdminPetDetail = () => {
           </ResponsiveContainer>
         </div>
       )}
+
+      {/* Loyalty Card Admin */}
+      {(() => {
+        const LOYALTY_TOTAL = 10;
+        const stamps = pet.loyalty_stamps || 0;
+        const loyaltyCount = stamps % LOYALTY_TOTAL;
+        const loyaltyCycles = Math.floor(stamps / LOYALTY_TOTAL);
+        return (
+          <div className="bg-card rounded-2xl p-6 shadow-sm">
+            <h3 className="font-heading font-bold text-foreground text-lg mb-4 flex items-center gap-2">
+              <Gift className="w-5 h-5 text-primary" /> Cartão Fidelidade
+              {loyaltyCycles > 0 && (
+                <span className="text-xs bg-primary text-primary-foreground px-2 py-0.5 rounded-full font-bold">
+                  🎉 {loyaltyCycles}x resgatado!
+                </span>
+              )}
+            </h3>
+            <div className="flex gap-1.5 mb-3">
+              {Array.from({ length: LOYALTY_TOTAL }).map((_, i) => (
+                <div
+                  key={i}
+                  className={`w-full h-4 rounded-full transition-all ${
+                    i < loyaltyCount
+                      ? "bg-primary shadow-sm"
+                      : i === LOYALTY_TOTAL - 1
+                      ? "bg-primary/20 border border-dashed border-primary/40"
+                      : "bg-primary/10"
+                  }`}
+                />
+              ))}
+            </div>
+            <p className="text-sm text-muted-foreground mb-4">
+              {loyaltyCount}/{LOYALTY_TOTAL} serviços — {loyaltyCount === LOYALTY_TOTAL - 1
+                ? "🎁 Próximo serviço é gratuito!"
+                : `Faltam ${LOYALTY_TOTAL - loyaltyCount} para o serviço gratuito`}
+            </p>
+            <div className="flex gap-3">
+              <Button
+                className="rounded-xl gap-2"
+                onClick={async () => {
+                  const newStamps = stamps + 1;
+                  await supabase.from("pets").update({ loyalty_stamps: newStamps } as any).eq("id", pet.id);
+                  setPet({ ...pet, loyalty_stamps: newStamps });
+                  if (pet.tutor_email) {
+                    const newCount = newStamps % LOYALTY_TOTAL;
+                    const isFree = newCount === 0;
+                    const msg = isFree
+                      ? `🎉 Parabéns! Você completou ${LOYALTY_TOTAL} serviços e ganhou um serviço gratuito para ${pet.name}!`
+                      : `🐾 +1 no Cartão Fidelidade de ${pet.name}! Agora ${newCount}/${LOYALTY_TOTAL} serviços.`;
+                    const title = isFree ? "🎁 Serviço gratuito desbloqueado!" : "🐾 Cartão Fidelidade atualizado!";
+                    await notificationsService.createForPet(pet.id, pet.tutor_email, "loyalty", title, msg);
+                    sendEmailNotification(pet.tutor_email, pet.name, "loyalty", title, msg);
+                  }
+                  toast({ title: "Selo adicionado! 🐾", description: `${pet.name} agora tem ${newStamps} selos.` });
+                }}
+              >
+                <Stamp className="w-4 h-4" /> Carimbar Serviço
+              </Button>
+              {stamps > 0 && (
+                <Button
+                  variant="outline"
+                  className="rounded-xl gap-2"
+                  onClick={async () => {
+                    const newStamps = stamps - 1;
+                    await supabase.from("pets").update({ loyalty_stamps: newStamps } as any).eq("id", pet.id);
+                    setPet({ ...pet, loyalty_stamps: newStamps });
+                    toast({ title: "Selo removido", description: `${pet.name} agora tem ${newStamps} selos.` });
+                  }}
+                >
+                  <XCircle className="w-4 h-4" /> Remover Selo
+                </Button>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Vaccines */}
       <VaccineSection petId={pet.id} vaccines={vaccines} onVaccinesChange={setVaccines} />
