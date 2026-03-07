@@ -32,6 +32,7 @@ const PetChat = ({
   senderEmail,
   petName,
   tutorName = "Tutor",
+  tutorEmail,
   sitterName = "Giovanna",
 }: PetChatProps) => {
   const [messages, setMessages] = useState<any[]>([]);
