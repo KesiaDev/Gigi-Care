@@ -141,6 +141,7 @@ export type Database = {
           created_at: string
           feeding_routine: string | null
           id: string
+          loyalty_stamps: number
           medical_conditions: string | null
           medications: string | null
           name: string
@@ -165,6 +166,7 @@ export type Database = {
           created_at?: string
           feeding_routine?: string | null
           id?: string
+          loyalty_stamps?: number
           medical_conditions?: string | null
           medications?: string | null
           name: string
@@ -189,6 +191,7 @@ export type Database = {
           created_at?: string
           feeding_routine?: string | null
           id?: string
+          loyalty_stamps?: number
           medical_conditions?: string | null
           medications?: string | null
           name?: string
