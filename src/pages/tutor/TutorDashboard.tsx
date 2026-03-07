@@ -457,18 +457,20 @@ const TutorDashboard = () => {
                         </span>
                       )}
                     </div>
-                    <div className="flex gap-1.5">
+                    <div className="flex gap-1.5 flex-wrap">
                       {Array.from({ length: LOYALTY_TOTAL }).map((_, i) => (
                         <div
                           key={i}
-                          className={`w-full h-3 rounded-full transition-all ${
+                          className={`text-lg transition-all ${
                             i < loyaltyCount
-                              ? "bg-primary shadow-sm"
+                              ? "opacity-100 drop-shadow-sm scale-110"
                               : i === LOYALTY_TOTAL - 1
-                              ? "bg-primary/20 border border-dashed border-primary/40"
-                              : "bg-primary/10"
+                              ? "opacity-30 animate-pulse"
+                              : "opacity-15"
                           }`}
-                        />
+                        >
+                          🐾
+                        </div>
                       ))}
                     </div>
                     <p className="text-[10px] text-muted-foreground mt-2">
