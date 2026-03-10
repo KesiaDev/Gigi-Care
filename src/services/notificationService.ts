@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import sitterConfig from "@/config/sitter";
 
 /**
  * Sends an email notification to a tutor via edge function
@@ -12,7 +13,7 @@ export const sendEmailNotification = async (
 ) => {
   try {
     const { data, error } = await supabase.functions.invoke("send-notification-email", {
-      body: { to, petName, type, title, message },
+      body: { to, petName, type, title, message, brandName: sitterConfig.brandName },
     });
     if (error) {
       console.error("Email notification error:", error);

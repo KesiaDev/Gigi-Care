@@ -1,4 +1,5 @@
-import giovannaProfile from "@/assets/giovanna-profile.png";
+import sitterConfig, { profileImage } from "@/config/sitter";
+import { useSitterSettings } from "@/hooks/useSitterSettings";
 import { GraduationCap, Dog, Cat, Pill } from "lucide-react";
 
 const cards = [
@@ -9,28 +10,31 @@ const cards = [
 ];
 
 const AboutSection = () => {
+  const settings = useSitterSettings();
+
   return (
-    <section id="sobre" className="section-padding bg-card">
-      <div className="max-w-6xl mx-auto">
-        <h2 className="text-3xl md:text-5xl font-heading font-bold text-foreground text-center mb-4">
-          Quem vai cuidar do seu <span className="text-gradient">melhor amigo?</span>
+    <section id="sobre" className="section-padding bg-background relative overflow-hidden">
+      <div className="absolute inset-0 bg-gradient-to-b from-primary/5 to-transparent" />
+      <div className="relative max-w-6xl mx-auto">
+        <h2 className="text-3xl md:text-5xl font-heading font-extrabold text-foreground text-center mb-4">
+          Quem vai cuidar do seu <span className="gradient-text">melhor amigo?</span>
         </h2>
         <p className="text-center text-muted-foreground mb-12 max-w-2xl mx-auto">
-          Conheça a Giovanna Trindade
+          Conheça a {settings.fullName}
         </p>
 
         <div className="grid md:grid-cols-2 gap-12 items-center mb-16">
           <div className="flex justify-center">
             <div className="relative">
-              <div className="w-72 h-72 md:w-80 md:h-80 rounded-full overflow-hidden border-4 border-secondary shadow-xl">
+              <div className="w-72 h-72 md:w-80 md:h-80 rounded-full overflow-hidden border-4 border-primary/20 shadow-soft-lg ring-2 ring-primary/10">
                 <img
-                  src={giovannaProfile}
-                  alt="Giovanna Trindade - Pet Sitter"
+                  src={profileImage}
+                  alt={`${sitterConfig.fullName} - Pet Sitter`}
                   className="w-full h-full object-cover object-top"
                 />
               </div>
-              <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground px-6 py-2 rounded-full font-heading font-bold text-sm shadow-lg">
-                @gigistudy.vet
+              <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground px-6 py-2 rounded-full font-heading font-bold text-sm shadow-glow-sm">
+                {settings.instagramHandle}
               </div>
             </div>
           </div>
@@ -55,7 +59,7 @@ const AboutSection = () => {
               </li>
               <li className="flex items-start gap-3">
                 <span className="text-primary mt-1">🐶</span>
-                <span>Pet Sitter e Dog Walker em Londrina</span>
+                <span>Pet Sitter e Dog Walker em {settings.location}</span>
               </li>
               <li className="flex items-start gap-3">
                 <span className="text-primary mt-1">💜</span>
@@ -69,7 +73,7 @@ const AboutSection = () => {
           {cards.map((card) => (
             <div
               key={card.title}
-              className={`${card.color} rounded-2xl p-6 text-center hover:scale-105 transition-transform shadow-sm`}
+              className={`${card.color} rounded-2xl p-6 text-center hover:scale-[1.03] transition-all duration-300 shadow-soft hover:shadow-card-hover border border-transparent`}
             >
               <card.icon className="w-10 h-10 mx-auto mb-3" />
               <p className="font-heading font-semibold text-sm">{card.title}</p>

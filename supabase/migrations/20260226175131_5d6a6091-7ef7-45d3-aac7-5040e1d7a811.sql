@@ -1,1 +1,2 @@
-INSERT INTO public.user_roles (user_id, role) VALUES ('230e48bc-fd41-48df-88cf-89cbf7b676f6', 'admin') ON CONFLICT DO NOTHING;
+-- Seed removido: user_id deve existir em auth.users (criado ao fazer signup)
+-- Para dar role admin: INSERT INTO user_roles (user_id, role) VALUES ('seu-user-id', 'admin');

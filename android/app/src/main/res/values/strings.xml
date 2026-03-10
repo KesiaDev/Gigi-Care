@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Gigi Care Pet Sitter</string>
+    <string name="title_activity_main">Gigi Care Pet Sitter</string>
+    <string name="package_name">com.gigicare.petsitter</string>
+    <string name="custom_url_scheme">com.gigicare.petsitter</string>
+</resources>

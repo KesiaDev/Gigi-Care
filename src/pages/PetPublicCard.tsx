@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import sitterConfig from "@/config/sitter";
 import { QRCodeSVG } from "qrcode.react";
 import { ShieldCheck, Download, TrendingUp, Pill, Utensils, Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -196,7 +197,7 @@ const PetPublicCard = () => {
 
             <div className="flex items-center justify-center gap-2 pt-2 border-t border-border">
               <ShieldCheck className="w-5 h-5 text-primary" />
-              <span className="text-xs font-heading font-bold text-primary">Gigi Care</span>
+              <span className="text-xs font-heading font-bold text-primary">{sitterConfig.brandName}</span>
               <span className="text-[10px] text-muted-foreground">• Cuidado com base veterinária</span>
             </div>
           </div>

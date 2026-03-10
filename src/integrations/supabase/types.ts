@@ -230,6 +230,47 @@ export type Database = {
         }
         Relationships: []
       }
+      sitter_settings: {
+        Row: {
+          key: string
+          whatsapp: string | null
+          instagram_url: string | null
+          instagram_handle: string | null
+          full_name: string | null
+          brand_name: string | null
+          sitter_name: string | null
+          location: string | null
+          footer_subtitle: string | null
+          updated_at: string
+        }
+        Insert: {
+          key?: string
+          whatsapp?: string | null
+          instagram_url?: string | null
+          instagram_handle?: string | null
+          full_name?: string | null
+          brand_name?: string | null
+          sitter_name?: string | null
+          location?: string | null
+          footer_subtitle?: string | null
+          updated_at?: string
+        }
+        Update: {
+          key?: string
+          whatsapp?: string | null
+          instagram_url?: string | null
+          instagram_handle?: string | null
+          full_name?: string | null
+          brand_name?: string | null
+          sitter_name?: string | null
+          location?: string | null
+          footer_subtitle?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string

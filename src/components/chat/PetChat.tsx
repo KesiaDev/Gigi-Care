@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useChatSound } from "@/hooks/useChatSound";
 import ChatNotificationToast from "./ChatNotificationToast";
+import sitterConfig from "@/config/sitter";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 interface PetChatProps {
@@ -23,6 +24,8 @@ interface PetChatProps {
   tutorName?: string;
   tutorEmail?: string;
   sitterName?: string;
+  /** Abre o chat diretamente (ex: quando tutor clica no botão Chat do pet) */
+  defaultOpen?: boolean;
 }
 
 // ─── Main Component ──────────────────────────────────────────────────────────
@@ -33,11 +36,12 @@ const PetChat = ({
   petName,
   tutorName = "Tutor",
   tutorEmail,
-  sitterName = "Giovanna",
+  sitterName = sitterConfig.sitterName,
+  defaultOpen = false,
 }: PetChatProps) => {
   const [messages, setMessages] = useState<any[]>([]);
   const [input, setInput] = useState("");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [sending, setSending] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -279,7 +283,7 @@ const PetChat = ({
                   className={`px-3 py-2 rounded-2xl text-sm ${
                     isDeleted
                       ? "bg-muted/50 text-muted-foreground italic"
-                      : isMe
+                      : msg.sender_type === "admin"
                       ? "bg-primary text-primary-foreground rounded-br-md"
                       : "bg-muted text-foreground rounded-bl-md"
                   }`}

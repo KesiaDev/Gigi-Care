@@ -1,8 +1,10 @@
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 
 const TutorProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { isAuthenticated, loading } = useAuth();
+  const location = useLocation();
+  const redirectTo = location.pathname + location.search;
 
   if (loading) {
     return (
@@ -13,7 +15,7 @@ const TutorProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/tutor/login" replace />;
+    return <Navigate to={redirectTo ? `/login/tutor?redirect=${encodeURIComponent(redirectTo)}` : "/login/tutor"} replace />;
   }
 
   return <>{children}</>;

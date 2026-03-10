@@ -17,7 +17,7 @@ serve(async (req) => {
       throw new Error("RESEND_API_KEY not configured");
     }
 
-    const { to, petName, type, title, message } = await req.json();
+    const { to, petName, type, title, message, brandName = "Pet Sitter" } = await req.json();
 
     if (!to || !petName || !type) {
       return new Response(
@@ -44,7 +44,7 @@ serve(async (req) => {
 <body style="margin:0;padding:0;background:#f8f9fa;font-family:'Segoe UI',Arial,sans-serif;">
   <div style="max-width:480px;margin:40px auto;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.08);">
     <div style="background:#7c9a72;padding:24px 32px;text-align:center;">
-      <h1 style="color:#fff;margin:0;font-size:20px;">🐾 Gio Pet Sitter</h1>
+      <h1 style="color:#fff;margin:0;font-size:20px;">🐾 ${brandName}</h1>
     </div>
     <div style="padding:32px;">
       <p style="font-size:24px;text-align:center;margin:0 0 16px;">${statusEmoji[type] || "🔔"}</p>
@@ -56,7 +56,7 @@ serve(async (req) => {
       </div>
     </div>
     <div style="padding:16px 32px;background:#f8f9fa;text-align:center;">
-      <p style="color:#a0aec0;font-size:11px;margin:0;">Gio Pet Sitter • Cuidado profissional para seu pet</p>
+      <p style="color:#a0aec0;font-size:11px;margin:0;">${brandName} • Cuidado profissional para seu pet</p>
     </div>
   </div>
 </body>
@@ -69,7 +69,7 @@ serve(async (req) => {
         Authorization: `Bearer ${RESEND_API_KEY}`,
       },
       body: JSON.stringify({
-        from: "Gio Pet Sitter <onboarding@resend.dev>",
+        from: `${brandName} <onboarding@resend.dev>`,
         to: [to],
         subject: emailSubject,
         html: htmlContent,

@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Smartphone, BarChart3, Gift, Activity, ChevronRight, ShieldCheck, MessageCircle, Syringe, Star, Camera } from "lucide-react";
+import sitterConfig from "@/config/sitter";
+import { useSitterSettings } from "@/hooks/useSitterSettings";
 
-const tabs = [
+const getTabs = (sitterName: string) => [
   {
     id: "card",
     label: "Cartão Digital",
@@ -21,7 +23,7 @@ const tabs = [
     label: "Chat em Tempo Real",
     icon: MessageCircle,
     title: "Chat Direto com a Pet Sitter",
-    description: "Converse em tempo real com a Gigi pelo portal. Tire dúvidas, envie recados e acompanhe tudo sem sair da plataforma. 💬",
+    description: `Converse em tempo real com a ${sitterName} pelo portal. Tire dúvidas, envie recados e acompanhe tudo sem sair da plataforma. 💬`,
   },
   {
     id: "vaccines",
@@ -49,7 +51,7 @@ const tabs = [
     label: "Dashboard ao Vivo",
     icon: Activity,
     title: "Dashboard do Seu Pet",
-    description: "Acompanhe peso, humor, alimentação e histórico completo — com status em tempo real de quando a Gigi está a caminho ou chegou. 🚗",
+    description: `Acompanhe peso, humor, alimentação e histórico completo — com status em tempo real de quando a ${sitterName} está a caminho ou chegou. 🚗`,
   },
 ];
 
@@ -60,8 +62,8 @@ const CardMockup = () => (
       <span className="absolute bottom-2 right-2 text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-800">Estável</span>
     </div>
     <div className="p-4 space-y-2">
-      <h4 className="font-heading font-bold text-foreground text-center text-sm">Luna</h4>
-      <p className="text-[10px] text-muted-foreground text-center">Golden Retriever • 3 anos</p>
+      <h4 className="font-heading font-bold text-foreground text-center text-sm">Seu pet</h4>
+      <p className="text-[10px] text-muted-foreground text-center">Raça • Idade</p>
       <div className="flex justify-center gap-1">
         <span className="text-[8px] font-bold px-2 py-0.5 rounded-full bg-muted text-muted-foreground">Vacinada</span>
         <span className="text-[8px] font-bold px-2 py-0.5 rounded-full bg-muted text-muted-foreground">Castrada</span>
@@ -77,7 +79,7 @@ const CardMockup = () => (
       </div>
       <div className="flex items-center justify-center gap-1 border-t border-border pt-2">
         <ShieldCheck className="w-3 h-3 text-primary" />
-        <span className="text-[9px] font-heading font-bold text-primary">Gigi Care</span>
+        <span className="text-[9px] font-heading font-bold text-primary">{sitterConfig.brandName}</span>
       </div>
     </div>
   </div>
@@ -118,7 +120,7 @@ const ReportMockup = () => (
         ))}
       </div>
     </div>
-    <p className="text-[9px] text-muted-foreground italic">"Luna ficou super tranquila hoje. Brincou bastante no quintal!"</p>
+    <p className="text-[9px] text-muted-foreground italic">"Relatório personalizado após cada visita"</p>
   </div>
 );
 
@@ -127,15 +129,15 @@ const ChatMockup = () => (
     <div className="flex items-center gap-2 border-b border-border pb-2">
       <span className="text-lg">💬</span>
       <div>
-        <p className="font-heading font-bold text-foreground text-xs">Chat — Luna</p>
+        <p className="font-heading font-bold text-foreground text-xs">Chat — Seu pet</p>
         <p className="text-[10px] text-muted-foreground">Pet Sitter • Online</p>
       </div>
       <span className="ml-auto w-2 h-2 rounded-full bg-green-500 animate-pulse" />
     </div>
     <div className="space-y-2">
-      <div className="flex justify-start"><div className="bg-muted rounded-2xl rounded-bl-md px-3 py-2 text-[10px] text-foreground max-w-[75%]">Oi! A Luna está ótima, comeu tudo e brincou bastante! 🐾</div></div>
-      <div className="flex justify-end"><div className="bg-primary text-primary-foreground rounded-2xl rounded-br-md px-3 py-2 text-[10px] max-w-[75%]">Que bom! Ela tomou a medicação?</div></div>
-      <div className="flex justify-start"><div className="bg-muted rounded-2xl rounded-bl-md px-3 py-2 text-[10px] text-foreground max-w-[75%]">Sim! Dei junto com o petisco, aceitou bem ✅</div></div>
+      <div className="flex justify-start"><div className="bg-muted rounded-2xl rounded-bl-md px-3 py-2 text-[10px] text-foreground max-w-[75%]">Mensagens em tempo real com a pet sitter 🐾</div></div>
+      <div className="flex justify-end"><div className="bg-primary text-primary-foreground rounded-2xl rounded-br-md px-3 py-2 text-[10px] max-w-[75%]">Perguntas e respostas</div></div>
+      <div className="flex justify-start"><div className="bg-muted rounded-2xl rounded-bl-md px-3 py-2 text-[10px] text-foreground max-w-[75%]">Relatórios e fotos da visita ✅</div></div>
     </div>
     <div className="flex gap-2 pt-1 border-t border-border">
       <div className="flex-1 bg-background rounded-xl border border-border px-3 py-1.5 text-[9px] text-muted-foreground">Digite sua mensagem...</div>
@@ -148,7 +150,7 @@ const VaccineMockup = () => (
   <div className="bg-card rounded-2xl shadow-lg border border-border w-full max-w-[280px] mx-auto p-4 space-y-3">
     <div className="flex items-center gap-2 border-b border-border pb-2">
       <span className="text-lg">💉</span>
-      <p className="font-heading font-bold text-foreground text-xs">Vacinas — Luna</p>
+      <p className="font-heading font-bold text-foreground text-xs">Vacinas — Seu pet</p>
     </div>
     {[
       { name: "V10 (Polivalente)", date: "15/01/2026", exp: "15/01/2027", ok: true },
@@ -189,8 +191,8 @@ const RatingMockup = () => (
       <p className="text-xs font-heading font-bold text-foreground">5.0 — Excelente!</p>
     </div>
     <div className="bg-background rounded-xl p-3 border border-border">
-      <p className="text-[10px] text-muted-foreground italic">"A Gigi cuidou super bem da Luna! Chegou no horário, mandou fotos lindas e a Luna ficou super calma. Recomendo demais! 💕"</p>
-      <p className="text-[9px] text-muted-foreground mt-1.5 font-heading font-semibold">— Marina S., tutora da Luna</p>
+      <p className="text-[10px] text-muted-foreground italic">"Avalie cada visita com estrelas e comentários. Sua opinião ajuda a melhorar o cuidado. 💕"</p>
+      <p className="text-[9px] text-muted-foreground mt-1.5 font-heading font-semibold">— Tutores avaliam no app</p>
     </div>
     <div className="flex items-center justify-between text-[9px] text-muted-foreground bg-background rounded-xl p-2 border border-border">
       <span>Média geral</span>
@@ -207,7 +209,7 @@ const LoyaltyMockup = () => {
       <div className="text-center">
         <span className="text-3xl">🎁</span>
         <h4 className="font-heading font-bold text-foreground text-sm mt-1">Cartão Fidelidade</h4>
-        <p className="text-[10px] text-muted-foreground">Luna • Golden Retriever</p>
+        <p className="text-[10px] text-muted-foreground">Seu pet • Visitas acumuladas</p>
       </div>
       <div className="grid grid-cols-5 gap-2">
         {Array.from({ length: total }).map((_, i) => (
@@ -240,7 +242,7 @@ const DashboardMockup = () => (
   <div className="bg-card rounded-2xl shadow-lg border border-border w-full max-w-[280px] mx-auto p-4 space-y-3">
     <div className="flex items-center justify-between">
       <div>
-        <p className="font-heading font-bold text-foreground text-xs">Dashboard - Luna</p>
+        <p className="font-heading font-bold text-foreground text-xs">Dashboard — Seu pet</p>
         <p className="text-[10px] text-muted-foreground">Atualizado em tempo real</p>
       </div>
       <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
@@ -297,6 +299,8 @@ const mockups: Record<string, React.FC> = {
 };
 
 const TechShowcaseSection = () => {
+  const { settings, whatsappLinkWithMessage } = useSitterSettings();
+  const tabs = useMemo(() => getTabs(settings.sitterName), [settings.sitterName]);
   const [activeTab, setActiveTab] = useState("card");
   const ActiveMockup = mockups[activeTab];
   const activeData = tabs.find((t) => t.id === activeTab)!;
@@ -306,14 +310,14 @@ const TechShowcaseSection = () => {
       <div className="max-w-6xl mx-auto">
         <div className="text-center mb-12">
           <span className="text-xs font-heading font-bold tracking-widest uppercase text-primary-foreground/50 mb-2 block">
-            Exclusivo Gigi Care
+            Exclusivo {settings.brandName}
           </span>
           <h2 className="text-3xl md:text-4xl font-heading font-bold mb-4">
             Tecnologia a Serviço do{" "}
             <span className="text-secondary">Cuidado</span>
           </h2>
           <p className="text-primary-foreground/60 font-body max-w-xl mx-auto text-sm">
-            Cada pet atendido pela Gigi ganha acesso a um ecossistema digital completo.
+            Cada pet atendido pela {settings.sitterName} ganha acesso a um ecossistema digital completo.
             Transparência e acompanhamento como você nunca viu.
           </p>
         </div>
@@ -328,10 +332,10 @@ const TechShowcaseSection = () => {
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`w-full text-left rounded-2xl p-4 transition-all flex items-start gap-4 group ${
+                  className={`w-full text-left rounded-2xl p-4 transition-all duration-200 flex items-start gap-4 group ${
                     isActive
-                      ? "bg-primary-foreground/10 border border-primary-foreground/20"
-                      : "hover:bg-primary-foreground/5 border border-transparent"
+                      ? "bg-white/15 border border-white/25 shadow-inner"
+                      : "hover:bg-white/5 border border-transparent hover:border-white/10"
                   }`}
                 >
                   <div
@@ -376,10 +380,10 @@ const TechShowcaseSection = () => {
 
         <div className="mt-12 text-center">
           <a
-            href="https://wa.me/5543991779992?text=Quero%20saber%20mais%20sobre%20o%20acompanhamento%20digital%20do%20meu%20pet"
+            href={whatsappLinkWithMessage("Quero saber mais sobre o acompanhamento digital do meu pet")}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-8 py-3 rounded-full bg-secondary text-secondary-foreground font-heading font-bold text-sm hover:scale-105 transition-transform shadow-lg"
+            className="inline-flex items-center gap-2 px-8 py-3 rounded-full bg-secondary text-secondary-foreground font-heading font-bold text-sm hover:scale-[1.03] hover:shadow-glow transition-all duration-300 shadow-soft-lg"
           >
             💬 Quero esse cuidado para meu pet
           </a>

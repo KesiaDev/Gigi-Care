@@ -1,4 +1,6 @@
-import heroImage from "@/assets/hero-image.jpg";
+import sitterConfig, { heroImage } from "@/config/sitter";
+import { useSitterSettings } from "@/hooks/useSitterSettings";
+import { useTranslation } from "react-i18next";
 
 const PawIcon = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 64 64" fill="currentColor" className={className}>
@@ -11,50 +13,62 @@ const PawIcon = ({ className }: { className?: string }) => (
 );
 
 const HeroSection = () => {
+  const { t } = useTranslation();
+  const settings = useSitterSettings();
+  const whatsappLink = settings.whatsapp ? `https://wa.me/${settings.whatsapp}` : "#";
+
   return (
     <section className="relative min-h-screen flex items-center overflow-hidden">
-      {/* Background image */}
+      {/* Background image with parallax feel */}
       <div className="absolute inset-0">
         <img
           src={heroImage}
-          alt="Giovanna com pets"
-          className="w-full h-full object-cover"
+          alt={`${sitterConfig.sitterName} com pets`}
+          className="w-full h-full object-cover scale-105"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-foreground/70 via-foreground/50 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-foreground/80 via-foreground/55 to-foreground/20" />
+        <div className="absolute inset-0 bg-gradient-to-t from-foreground/40 via-transparent to-transparent" />
       </div>
 
-      {/* Floating paws */}
-      <PawIcon className="absolute top-20 right-20 w-8 h-8 text-secondary paw-float opacity-30" />
-      <PawIcon className="absolute top-40 right-40 w-6 h-6 text-lavender paw-float-delay opacity-20" />
-      <PawIcon className="absolute bottom-32 right-24 w-10 h-10 text-secondary paw-float-delay-2 opacity-25" />
-      <PawIcon className="absolute top-60 left-[20%] w-5 h-5 text-secondary paw-float opacity-20" />
+      {/* Gradient orbs - modern mesh effect */}
+      <div className="absolute top-1/4 right-1/4 w-96 h-96 bg-primary/20 rounded-full blur-3xl animate-float" />
+      <div className="absolute bottom-1/4 right-1/3 w-64 h-64 bg-secondary/15 rounded-full blur-3xl animate-float" style={{ animationDelay: "2s" }} />
 
-      {/* Content */}
+      {/* Floating paws - refined */}
+      <PawIcon className="absolute top-24 right-24 w-10 h-10 text-secondary/40 paw-float" />
+      <PawIcon className="absolute top-44 right-44 w-7 h-7 text-secondary/25 paw-float-delay" />
+      <PawIcon className="absolute bottom-36 right-28 w-12 h-12 text-secondary/30 paw-float-delay-2" />
+      <PawIcon className="absolute top-64 left-[18%] w-6 h-6 text-secondary/20 paw-float" />
+
+      {/* Content - staggered animation */}
       <div className="relative z-10 section-padding max-w-3xl">
-        <span className="inline-block px-4 py-1.5 rounded-full bg-primary/20 text-primary-foreground text-sm font-heading font-semibold mb-6 backdrop-blur-sm">
-          🐾 Pet Sitter em Londrina
+        <span className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 text-primary-foreground text-sm font-heading font-semibold mb-8 animate-fade-in">
+          <span className="w-2 h-2 rounded-full bg-secondary animate-pulse" />
+          🐾 {sitterConfig.tagline}
         </span>
-        <h1 className="text-4xl md:text-6xl lg:text-7xl font-heading font-bold text-primary-foreground leading-tight mb-6">
-          Cuidando do seu pet como se fosse{" "}
-          <span className="text-secondary">meu.</span>
+        <h1 className="text-4xl md:text-6xl lg:text-7xl xl:text-8xl font-heading font-extrabold text-primary-foreground leading-[1.1] mb-6 tracking-tight animate-fade-in" style={{ animationDelay: "0.1s" }}>
+          {t("hero_title")}{" "}
+          <span className="bg-gradient-to-r from-secondary to-amber-400 bg-clip-text text-transparent">
+            {t("hero_title_highlight")}
+          </span>
         </h1>
-        <p className="text-lg md:text-xl text-primary-foreground/80 font-body max-w-xl mb-10 leading-relaxed">
-          Amor, responsabilidade e conhecimento veterinário para que você fique tranquilo.
+        <p className="text-lg md:text-xl text-primary-foreground/90 font-body max-w-xl mb-12 leading-relaxed animate-fade-in" style={{ animationDelay: "0.2s" }}>
+          {t("hero_subtitle")}
         </p>
-        <div className="flex flex-col sm:flex-row gap-4">
+        <div className="flex flex-col sm:flex-row gap-4 animate-fade-in" style={{ animationDelay: "0.3s" }}>
           <a
-            href="https://wa.me/5543991779992"
+            href={whatsappLink}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-2xl bg-primary text-primary-foreground font-heading font-bold text-lg hover:scale-105 transition-transform shadow-lg"
+            className="group inline-flex items-center justify-center gap-2 px-8 py-4 rounded-2xl bg-primary text-primary-foreground font-heading font-bold text-lg hover:scale-[1.03] transition-all duration-300 shadow-glow-sm hover:shadow-glow border border-white/10"
           >
-            🐾 Falar no WhatsApp
+            <span className="group-hover:scale-110 transition-transform">🐾</span> {t("whatsapp_cta")}
           </a>
           <a
             href="#servicos"
-            className="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-2xl bg-primary-foreground/10 text-primary-foreground font-heading font-semibold text-lg backdrop-blur-sm border border-primary-foreground/20 hover:bg-primary-foreground/20 transition-colors"
+            className="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-2xl bg-white/10 text-primary-foreground font-heading font-semibold text-lg backdrop-blur-xl border border-white/25 hover:bg-white/20 hover:border-white/40 transition-all duration-300"
           >
-            💛 Conhecer os serviços
+            💛 {t("services_cta")}
           </a>
         </div>
       </div>

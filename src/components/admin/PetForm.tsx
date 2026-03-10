@@ -1,10 +1,15 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
 import { petsService, storageService } from "@/services/supabaseService";
+import { usePetsitter } from "@/contexts/PetsitterContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import AddressPicker from "@/components/ui/AddressPicker";
 import { ArrowLeft, Upload } from "lucide-react";
+import { toast } from "sonner";
 
 const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <div className="space-y-1.5">
@@ -18,8 +23,19 @@ interface PetFormProps {
   onSave?: () => void;
 }
 
+function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+}
+
 const PetForm = ({ initialData, onSave }: PetFormProps) => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const { petsitterId, refetch } = usePetsitter();
   const isEditing = !!initialData;
 
   const [form, setForm] = useState({
@@ -33,6 +49,8 @@ const PetForm = ({ initialData, onSave }: PetFormProps) => {
     tutor_phone: initialData?.tutor_phone || "",
     tutor_email: initialData?.tutor_email || "",
     address: initialData?.address || "",
+    latitude: initialData?.latitude ?? null,
+    longitude: initialData?.longitude ?? null,
     vet_name: initialData?.vet_name || "",
     allergies: initialData?.allergies || "",
     medical_conditions: initialData?.medical_conditions || "",
@@ -71,12 +89,72 @@ const PetForm = ({ initialData, onSave }: PetFormProps) => {
     try {
       if (isEditing && initialData) {
         await petsService.update(initialData.id, form);
+        toast.success("Pet atualizado!");
+        onSave ? onSave() : navigate("/admin/pets");
       } else {
-        await petsService.create(form);
+        let sid = petsitterId;
+        if (!sid && user?.id && user?.email) {
+          const baseName = user.email.split("@")[0] || "Meu Petsitter";
+          let slug = slugify(baseName);
+          const { data: existing } = await supabase
+            .from("petsitters")
+            .select("id")
+            .eq("slug", slug)
+            .maybeSingle();
+          if (existing) slug = `${slug}-${Math.random().toString(36).slice(2, 8)}`;
+          const { data: newPetsitter, error } = await supabase
+            .from("petsitters")
+            .insert({
+              owner_id: user.id,
+              name: baseName,
+              email: user.email,
+              slug,
+              city: "",
+              country: "BR",
+            })
+            .select("id")
+            .single();
+          if (error) throw error;
+          sid = newPetsitter?.id ?? null;
+          await refetch();
+        }
+        if (!sid) {
+          toast.error("Complete o cadastro em Configurações e tente novamente.");
+          return;
+        }
+        const payload = {
+          name: form.name.trim(),
+          species: form.species,
+          breed: form.breed || "",
+          age: Number(form.age) || 0,
+          weight: Number(form.weight) || 0,
+          photo_url: form.photo_url || "",
+          tutor_name: form.tutor_name || "",
+          tutor_phone: form.tutor_phone || "",
+          tutor_email: form.tutor_email || "",
+          address: form.address || "",
+          vet_name: form.vet_name || "",
+          allergies: form.allergies || "",
+          medical_conditions: form.medical_conditions || "",
+          feeding_routine: form.feeding_routine || "",
+          medications: form.medications || "",
+          behavior_notes: form.behavior_notes || "",
+          status: form.status,
+          tags: Array.isArray(form.tags) ? form.tags : [],
+          urgent_alert: form.urgent_alert || "",
+          petsitter_id: sid,
+        };
+        await petsService.create(payload);
+        toast.success("Pet cadastrado com sucesso!");
+        onSave ? onSave() : navigate("/admin/pets");
       }
-      onSave ? onSave() : navigate("/admin/pets");
-    } catch (err: any) { alert(err.message || "Erro ao salvar"); }
-    setSaving(false);
+    } catch (err: any) {
+      const msg = err?.message || err?.error_description || String(err);
+      toast.error(msg);
+      console.error("Erro ao salvar pet:", err);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -138,7 +216,21 @@ const PetForm = ({ initialData, onSave }: PetFormProps) => {
             <Field label="Nome do Tutor"><Input value={form.tutor_name} onChange={(e) => handleChange("tutor_name", e.target.value)} className="rounded-xl" /></Field>
             <Field label="Telefone"><Input value={form.tutor_phone} onChange={(e) => handleChange("tutor_phone", e.target.value)} className="rounded-xl" /></Field>
             <Field label="E-mail"><Input type="email" value={form.tutor_email} onChange={(e) => handleChange("tutor_email", e.target.value)} className="rounded-xl" /></Field>
-            <Field label="Endereço"><Input value={form.address} onChange={(e) => handleChange("address", e.target.value)} className="rounded-xl" /></Field>
+            <Field label="Endereço">
+              <AddressPicker
+                value={{
+                  address: form.address,
+                  latitude: form.latitude,
+                  longitude: form.longitude,
+                }}
+                onChange={(v) => {
+                  handleChange("address", v.address);
+                  handleChange("latitude", v.latitude);
+                  handleChange("longitude", v.longitude);
+                }}
+                placeholder="Busque no mapa ou use sua localização atual"
+              />
+            </Field>
           </div>
         </div>
 

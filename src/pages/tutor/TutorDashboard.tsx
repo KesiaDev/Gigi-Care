@@ -5,11 +5,26 @@ import { supabase } from "@/integrations/supabase/client";
 import { notificationsService } from "@/services/supabaseService";
 import { requestPushPermission, showLocalNotification } from "@/services/notificationService";
 import { useChatSound } from "@/hooks/useChatSound";
-import { PawPrint, LogOut, TrendingUp, Clock, Pill, Heart, ShieldCheck, Bell, MapPin, CheckCircle2, Navigation, Syringe, AlertTriangle, Camera, QrCode, Gift, ExternalLink } from "lucide-react";
+import { PawPrint, LogOut, Trash2, TrendingUp, Clock, Pill, Heart, ShieldCheck, Bell, MapPin, CheckCircle2, Navigation, Syringe, AlertTriangle, Camera, QrCode, Gift, ExternalLink, Star, ImageIcon, Award, Download, Share2, CalendarPlus, MapPinned } from "lucide-react";
+import { petStoryService } from "@/services/petStoryService";
+import { certificateService } from "@/services/certificateService";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import PetChat from "@/components/chat/PetChat";
 import VisitRating from "@/components/tutor/VisitRating";
+import VisitTimeline from "@/components/admin/VisitTimeline";
+import WalkMap from "@/components/admin/WalkMap";
+import LiveWalkMap from "@/components/tutor/LiveWalkMap";
+import BottomNavigation from "@/components/BottomNavigation";
+import BookingReviewForm from "@/components/tutor/BookingReviewForm";
+import { deleteUserAccount } from "@/services/accountDeletionService";
+import { useToast } from "@/hooks/use-toast";
+import {
+  AlertDialog, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import sitterConfig, { profileImage } from "@/config/sitter";
 
 const statusColors: Record<string, string> = {
   "estável": "bg-green-100 text-green-800",
@@ -24,21 +39,85 @@ const liveStatusConfig: Record<string, { label: string; icon: any; color: string
 
 const LOYALTY_TOTAL = 10;
 
+const ReviewForm = ({
+  booking,
+  petsitterName,
+  petName,
+  onSubmit,
+  loading,
+}: {
+  booking: any;
+  petsitterName: string;
+  petName: string;
+  onSubmit: (rating: number, comment: string) => Promise<void>;
+  loading: boolean;
+}) => {
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
+  return (
+    <div className="bg-background rounded-xl p-4 border border-border">
+      <p className="text-sm font-heading font-semibold text-foreground">
+        {petName} com {petsitterName} • {new Date(booking.date).toLocaleDateString("pt-BR")}
+      </p>
+      <div className="flex gap-1 mt-2 mb-2">
+        {[1, 2, 3, 4, 5].map((i) => (
+          <button
+            key={i}
+            type="button"
+            onClick={() => setRating(i)}
+            className="p-1"
+            title={`Avaliar ${i} estrela${i > 1 ? "s" : ""}`}
+          >
+            <Star className={`w-5 h-5 ${i <= rating ? "fill-amber-400 text-amber-400" : "text-muted"}`} />
+          </button>
+        ))}
+      </div>
+      <Textarea
+        placeholder="Comentário (opcional)"
+        value={comment}
+        onChange={(e) => setComment(e.target.value)}
+        className="rounded-xl mb-2 text-sm"
+        rows={2}
+      />
+      <Button
+        size="sm"
+        className="rounded-xl"
+        disabled={loading}
+        onClick={() => onSubmit(rating, comment)}
+      >
+        {loading ? "Enviando..." : "Enviar avaliação"}
+      </Button>
+    </div>
+  );
+};
+
 const TutorDashboard = () => {
   const { playSound } = useChatSound();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { toast } = useToast();
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [pets, setPets] = useState<any[]>([]);
   const [visits, setVisits] = useState<Record<string, any[]>>({});
   const [weights, setWeights] = useState<Record<string, any[]>>({});
   const [vaccines, setVaccines] = useState<Record<string, any[]>>({});
   const [visitPhotos, setVisitPhotos] = useState<Record<string, any[]>>({});
+  const [visitSessions, setVisitSessions] = useState<Record<string, any>>({});
+  const [visitEvents, setVisitEvents] = useState<Record<string, any[]>>({});
+  const [visitReports, setVisitReports] = useState<Record<string, any>>({});
+  const [visitWalkTracks, setVisitWalkTracks] = useState<Record<string, any[]>>({});
   const [visitRatings, setVisitRatings] = useState<Record<string, any>>({});
   const [notifications, setNotifications] = useState<any[]>([]);
   const [showNotifications, setShowNotifications] = useState(false);
   const [selectedChat, setSelectedChat] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-
+  const [completedBookings, setCompletedBookings] = useState<any[]>([]);
+  const [upcomingBookings, setUpcomingBookings] = useState<any[]>([]);
+  const [reviewedIds, setReviewedIds] = useState<Set<string>>(new Set());
+  const [submittingReview, setSubmittingReview] = useState<string | null>(null);
+  const [petStories, setPetStories] = useState<any[]>([]);
+  const [visitCertificates, setVisitCertificates] = useState<Record<string, any>>({});
   const unreadCount = notifications.filter((n: any) => !n.read).length;
 
   useEffect(() => {
@@ -47,8 +126,8 @@ const TutorDashboard = () => {
     const fetchData = async () => {
       const { data: petsData } = await supabase
         .from("pets")
-        .select("*")
-        .eq("tutor_email", user.email)
+        .select("*, petsitters(id, name, logo_url)")
+        .ilike("tutor_email", (user.email || "").trim())
         .order("name");
 
       if (!petsData || petsData.length === 0) {
@@ -105,16 +184,109 @@ const TutorDashboard = () => {
         ratingsMap[r.visit_id] = r;
       });
 
+      const visitIds = (visitsRes.data || []).map((v: any) => v.id);
+      if (visitIds.length > 0) {
+        const [sessionsRes, eventsRes, reportsRes, tracksRes] = await Promise.all([
+          supabase.from("visit_sessions").select("*").in("visit_id", visitIds),
+          supabase.from("visit_events").select("*").in("visit_id", visitIds).order("created_at", { ascending: true }),
+          supabase.from("visit_reports").select("*").in("visit_id", visitIds),
+          supabase.from("walk_tracks").select("*").in("visit_id", visitIds).order("timestamp", { ascending: true }),
+        ]);
+        const sessMap: Record<string, any> = {};
+        (sessionsRes.data || []).forEach((s: any) => { sessMap[s.visit_id] = s; });
+        const evtMap: Record<string, any[]> = {};
+        (eventsRes.data || []).forEach((e: any) => {
+          if (!evtMap[e.visit_id]) evtMap[e.visit_id] = [];
+          evtMap[e.visit_id].push(e);
+        });
+        const repMap: Record<string, any> = {};
+        (reportsRes.data || []).forEach((r: any) => { repMap[r.visit_id] = r; });
+        const trkMap: Record<string, any[]> = {};
+        (tracksRes.data || []).forEach((t: any) => {
+          if (!trkMap[t.visit_id]) trkMap[t.visit_id] = [];
+          trkMap[t.visit_id].push(t);
+        });
+        setVisitSessions(sessMap);
+        setVisitEvents(evtMap);
+        setVisitReports(repMap);
+        setVisitWalkTracks(trkMap);
+      }
+
       setVisits(groupedVisits);
       setWeights(groupedWeights);
       setVaccines(groupedVaccines);
       setVisitPhotos(groupedPhotos);
       setVisitRatings(ratingsMap);
       setNotifications(notifs);
+
+      try {
+        const stories = await petStoryService.listByPetIds(petIds);
+        setPetStories(stories || []);
+      } catch {
+        setPetStories([]);
+      }
+
+      if (visitIds.length > 0) {
+        try {
+          const certs = await certificateService.listByVisitIds(visitIds);
+          const certMap: Record<string, any> = {};
+          (certs || []).forEach((c: any) => { certMap[c.visit_id] = c; });
+          setVisitCertificates(certMap);
+        } catch {
+          setVisitCertificates({});
+        }
+      }
+
       setLoading(false);
     };
 
+    const fetchCompletedBookings = async () => {
+      try {
+        const { data: tutors } = await supabase.from("tutors").select("id").eq("email", user!.email!);
+        if (!tutors?.length) return;
+        const tutorIds = tutors.map((t) => t.id);
+        const { data: bookings } = await supabase
+          .from("bookings")
+          .select("*, pets(name), petsitters(name, slug)")
+          .in("tutor_id", tutorIds)
+          .eq("status", "completed")
+          .order("date", { ascending: false });
+        let reviewedSet = new Set<string>();
+        const ids = (bookings || []).map((b: any) => b.id).filter(Boolean);
+        if (ids.length > 0) {
+          try {
+            const { data: revs } = await supabase.from("reviews").select("booking_id").in("booking_id", ids);
+            reviewedSet = new Set((revs || []).map((r: any) => r.booking_id).filter(Boolean));
+          } catch {}
+        }
+        setCompletedBookings(bookings || []);
+        setReviewedIds(reviewedSet);
+      } catch {}
+    };
+
+    const fetchUpcomingBookings = async () => {
+      try {
+        const { data: tutors } = await supabase.from("tutors").select("id").eq("email", user!.email!);
+        if (!tutors?.length) return;
+        const tutorIds = tutors.map((t) => t.id);
+        const { data: upcoming } = await supabase
+          .from("bookings")
+          .select("*, pets(name, photo_url), petsitters(name, slug)")
+          .in("tutor_id", tutorIds)
+          .in("status", ["pending", "confirmed"])
+          .gte("date", new Date().toISOString().slice(0, 10))
+          .order("date", { ascending: true })
+          .order("time", { ascending: true })
+          .limit(8);
+        setUpcomingBookings(upcoming || []);
+      } catch {
+        setUpcomingBookings([]);
+      }
+    };
+
     fetchData();
+    fetchCompletedBookings();
+    fetchUpcomingBookings();
     requestPushPermission();
 
     // Realtime: notifications
@@ -228,6 +400,37 @@ const TutorDashboard = () => {
       )
       .subscribe();
 
+    // Realtime: visit_events (timeline) – atualiza quando pet sitter adiciona evento
+    const eventsChannel = supabase
+      .channel("tutor-visit-events")
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "visit_events" },
+        (payload) => {
+          const evt = payload.new as any;
+          setVisitEvents((prev) => ({
+            ...prev,
+            [evt.visit_id]: [...(prev[evt.visit_id] || []), evt],
+          }));
+        }
+      )
+      .subscribe();
+
+    // Realtime: visit_reports – quando pet sitter publica relatório
+    const reportsChannel = supabase
+      .channel("tutor-visit-reports")
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "visit_reports" },
+        (payload) => {
+          const report = payload.new as any;
+          setVisitReports((prev) => ({ ...prev, [report.visit_id]: report }));
+          showLocalNotification("Relatório da visita disponível 📋", "A pet sitter publicou o relatório da visita. Confira!");
+          playSound();
+        }
+      )
+      .subscribe();
+
     // Realtime: chat messages from admin (sound + push notification)
     const chatChannel = supabase
       .channel("tutor-chat-global")
@@ -259,18 +462,35 @@ const TutorDashboard = () => {
       supabase.removeChannel(visitsChannel);
       supabase.removeChannel(photosChannel);
       supabase.removeChannel(vaccinesChannel);
+      supabase.removeChannel(eventsChannel);
+      supabase.removeChannel(reportsChannel);
       supabase.removeChannel(chatChannel);
     };
   }, [user?.email, playSound]);
 
   const handleLogout = async () => {
     await logout();
-    navigate("/tutor/login");
+    navigate("/login");
   };
 
   const handleMarkAllRead = async () => {
     await notificationsService.markAllAsRead();
     setNotifications((prev) => prev.map((n: any) => ({ ...n, read: true })));
+  };
+
+  const handleDeleteAccount = async () => {
+    setDeleting(true);
+    try {
+      await deleteUserAccount();
+      toast({ title: "Conta excluída", description: "Redirecionando..." });
+      await logout();
+      navigate("/login");
+    } catch (err: any) {
+      toast({ title: "Erro ao excluir conta", description: err?.message || "Tente novamente mais tarde.", variant: "destructive" });
+    } finally {
+      setDeleting(false);
+      setShowDeleteDialog(false);
+    }
   };
 
   if (loading) {
@@ -284,10 +504,10 @@ const TutorDashboard = () => {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="bg-card border-b border-border sticky top-0 z-10">
+      <header className="bg-card/95 backdrop-blur-xl border-b border-border sticky top-0 z-10 shadow-soft">
         <div className="max-w-2xl mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center border border-primary/10">
               <PawPrint className="w-5 h-5 text-primary" />
             </div>
             <div>
@@ -297,8 +517,9 @@ const TutorDashboard = () => {
           </div>
           <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={() => setShowNotifications(!showNotifications)}
-              className="relative w-10 h-10 rounded-xl bg-background border border-border flex items-center justify-center hover:bg-muted transition-colors"
+              className="relative min-w-[44px] min-h-[44px] rounded-xl bg-background border border-border flex items-center justify-center hover:bg-muted hover:scale-105 transition-all duration-200 touch-manipulation"
             >
               <Bell className="w-5 h-5 text-muted-foreground" />
               {unreadCount > 0 && (
@@ -307,12 +528,32 @@ const TutorDashboard = () => {
                 </span>
               )}
             </button>
-            <Button variant="ghost" size="sm" onClick={handleLogout} className="gap-2 text-muted-foreground">
+            <Button variant="ghost" size="sm" onClick={() => setShowDeleteDialog(true)} className="gap-2 text-destructive/80 hover:text-destructive min-h-[44px] touch-manipulation" title="Excluir conta">
+              <Trash2 className="w-4 h-4" />
+            </Button>
+            <Button variant="ghost" size="sm" onClick={handleLogout} className="gap-2 text-muted-foreground min-h-[44px] touch-manipulation">
               <LogOut className="w-4 h-4" /> Sair
             </Button>
           </div>
         </div>
       </header>
+
+      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <AlertDialogContent className="rounded-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir conta?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta ação não pode ser desfeita. Todos os seus dados (pets, visitas, fotos, mensagens) serão removidos permanentemente.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="rounded-xl" disabled={deleting}>Cancelar</AlertDialogCancel>
+            <Button variant="destructive" onClick={handleDeleteAccount} disabled={deleting} className="rounded-xl">
+              {deleting ? "Excluindo..." : "Excluir conta"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Notifications Panel */}
       {showNotifications && (
@@ -364,7 +605,167 @@ const TutorDashboard = () => {
         </div>
       )}
 
-      <main className="max-w-2xl mx-auto px-4 py-6 space-y-6">
+      <main className="max-w-2xl mx-auto px-4 py-6 pb-20 md:pb-6 space-y-6">
+        {/* Próximas visitas + Agendar */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Link
+            to="/tutor/agenda"
+            className="bg-gradient-to-br from-primary/15 to-primary/5 rounded-2xl p-5 border-2 border-primary/20 hover:border-primary/40 transition-all flex items-center gap-4 group"
+          >
+            <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <CalendarPlus className="w-6 h-6 text-primary" />
+            </div>
+            <div>
+              <p className="font-heading font-bold text-foreground text-sm">Agendar visita</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Ver horários disponíveis da {sitterConfig.sitterName}</p>
+            </div>
+          </Link>
+          {upcomingBookings.length > 0 && (
+            <Link
+              to="/tutor/agenda"
+              className="bg-card rounded-2xl p-5 border border-border shadow-sm hover:shadow-md transition-all"
+            >
+              <p className="font-heading font-bold text-foreground text-sm flex items-center gap-2">
+                <Clock className="w-4 h-4 text-primary" />
+                Próximas visitas
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">
+                {upcomingBookings.length} agendada{upcomingBookings.length > 1 ? "s" : ""}
+              </p>
+              <div className="mt-2 flex gap-2 overflow-x-auto">
+                {upcomingBookings.slice(0, 3).map((b: any) => {
+                  const pet = Array.isArray(b.pets) ? b.pets[0] : b.pets;
+                  const date = new Date(b.date + "T12:00:00");
+                  const tomorrow = new Date();
+                  tomorrow.setDate(tomorrow.getDate() + 1);
+                  const isTomorrow = date.toDateString() === tomorrow.toDateString();
+                  const isToday = date.toDateString() === new Date().toDateString();
+                  return (
+                    <div key={b.id} className="flex-shrink-0 px-2 py-1.5 rounded-lg bg-muted/50 text-xs">
+                      <span className="font-heading font-semibold text-foreground">{pet?.name}</span>
+                      <span className="text-muted-foreground block">
+                        {isToday ? "Hoje" : isTomorrow ? "Amanhã" : date.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })} às {String(b.time).slice(0, 5)}
+                      </span>
+                      {b.price > 0 && (
+                        <span className="text-muted-foreground block mt-0.5">
+                          R$ {Number(b.price).toFixed(2).replace(".", ",")} • {b.payment_type === "direct" ? "Direto" : "GigiCare"} • {b.payment_status === "paid" ? "Pago" : "Pendente"}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              {upcomingBookings[0] && (() => {
+                const next = upcomingBookings[0];
+                const date = new Date(next.date + "T12:00:00");
+                const tomorrow = new Date();
+                tomorrow.setDate(tomorrow.getDate() + 1);
+                return date.toDateString() === tomorrow.toDateString() ? (
+                  <p className="text-[10px] text-primary/80 mt-2 font-heading font-medium">
+                    💡 Amanhã: deixe água fresca e a chave pronta para a {sitterConfig.sitterName}
+                  </p>
+                ) : null;
+              })()}
+            </Link>
+          )}
+        </div>
+
+        {/* Avaliar visitas concluídas */}
+        {completedBookings.filter((b) => !reviewedIds.has(b.id)).length > 0 && (
+          <div className="bg-card rounded-2xl p-5 shadow-sm border border-border space-y-4">
+            <h2 className="font-heading font-bold text-foreground text-sm flex items-center gap-2">
+              <Star className="w-4 h-4 text-amber-500" />
+              Avaliar visitas concluídas
+            </h2>
+            {completedBookings
+              .filter((b) => !reviewedIds.has(b.id))
+              .map((b) => {
+                const ps = (b as any).petsitters;
+                const pet = (b as any).pets;
+                return (
+                  <BookingReviewForm
+                    key={b.id}
+                    booking={b}
+                    petsitterName={ps?.name || "Pet Sitter"}
+                    petName={pet?.name || "Pet"}
+                    onSubmit={async (r, c) => {
+                      setSubmittingReview(b.id);
+                      try {
+                        const { data: tutor } = await supabase
+                          .from("tutors")
+                          .select("id")
+                          .eq("id", b.tutor_id)
+                          .single();
+                        await supabase.from("reviews").insert({
+                          petsitter_id: b.petsitter_id,
+                          tutor_id: b.tutor_id,
+                          tutor_email: user!.email!,
+                          rating: r,
+                          comment: c || "",
+                          booking_id: b.id,
+                        });
+                        setReviewedIds((prev) => new Set([...prev, b.id]));
+                      } finally {
+                        setSubmittingReview(null);
+                      }
+                    }}
+                    loading={submittingReview === b.id}
+                  />
+                );
+              })}
+          </div>
+        )}
+
+        {/* Histórias do seu pet */}
+        {pets.length > 0 && (
+          <div className="bg-card rounded-2xl p-5 shadow-sm border border-border">
+            <h2 className="font-heading font-bold text-foreground text-sm flex items-center gap-2 mb-4">
+              <ImageIcon className="w-4 h-4 text-primary" />
+              Histórias do seu pet
+            </h2>
+            {petStories.length === 0 ? (
+              <div className="flex flex-col items-center py-4 text-center">
+                <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-3">
+                  <ImageIcon className="w-8 h-8 text-primary" />
+                </div>
+                <p className="text-sm text-muted-foreground">Nenhuma história ainda</p>
+                <p className="text-xs text-muted-foreground mt-1">As histórias são criadas automaticamente quando a {sitterConfig.sitterName} finaliza o relatório da visita. Em breve você verá os momentos do seu pet aqui!</p>
+              </div>
+            ) : (
+              <div className="flex gap-3 overflow-x-auto pb-2 -mx-1">
+                {petStories.map((s: any) => {
+                  const data = s.story_data || {};
+                  const visit = s.visits;
+                  const pet = visit?.pets;
+                  const photoUrl = data.pet_photo_url || pet?.photo_url;
+                  const petName = data.pet_name || pet?.name || "Pet";
+                  const visitDate = data.visit_date || visit?.date || s.created_at;
+                  return (
+                    <Link
+                      key={s.id}
+                      to={`/story/${s.share_token}`}
+                      className="flex-shrink-0 w-28 flex flex-col items-center gap-2 p-3 rounded-xl border border-border hover:border-primary/30 hover:bg-primary/5 transition-colors"
+                    >
+                      <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-primary/20">
+                        {photoUrl ? (
+                          <img src={photoUrl} alt={petName} className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-2xl bg-primary/10">🐾</div>
+                        )}
+                      </div>
+                      <p className="text-xs font-heading font-bold text-foreground truncate w-full text-center">{petName}</p>
+                      <p className="text-[10px] text-muted-foreground">
+                        {new Date(visitDate + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}
+                      </p>
+                      <span className="text-[10px] font-heading font-semibold text-primary">Ver história</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
         {pets.length === 0 ? (
           <div className="bg-card rounded-2xl p-8 text-center shadow-sm">
             <span className="text-5xl mb-4 block">🐾</span>
@@ -385,14 +786,38 @@ const TutorDashboard = () => {
             const stamps = pet.loyalty_stamps || 0;
             const loyaltyCount = stamps % LOYALTY_TOTAL;
             const loyaltyCycles = Math.floor(stamps / LOYALTY_TOTAL);
+            const ps = Array.isArray((pet as any).petsitters) ? (pet as any).petsitters[0] : (pet as any).petsitters;
 
             return (
-              <div key={pet.id} className="bg-card rounded-2xl shadow-sm overflow-hidden">
+              <div key={pet.id} className="bg-card rounded-2xl shadow-soft overflow-hidden border border-border/50 hover:shadow-card-hover transition-shadow duration-300">
                 {/* Live Status Banner */}
                 {liveStatus && (
-                  <div className={`px-5 py-3 flex items-center gap-3 border-b ${liveStatus.color} animate-pulse`}>
+                  <div className={`px-5 py-3 flex items-center gap-3 border-b ${liveStatus.color} ${lastVisit?.live_status === "a_caminho" ? "animate-pulse" : ""}`}>
                     <liveStatus.icon className="w-5 h-5" />
                     <p className="text-sm font-heading font-bold">{liveStatus.label}</p>
+                    {lastVisit?.live_status === "a_caminho" && (
+                      <MapPinned className="w-5 h-5 ml-auto opacity-80" title="Acompanhe no mapa" />
+                    )}
+                  </div>
+                )}
+
+                {/* Mapa ao vivo – Onde está a Gigi? Acompanhe em tempo real */}
+                {lastVisit?.live_status === "a_caminho" && lastVisit?.id && (
+                  <div className="px-5 py-4 border-b bg-gradient-to-b from-primary/10 to-primary/5">
+                    <p className="text-xs font-heading font-semibold text-primary mb-2 flex items-center gap-1.5">
+                      <MapPinned className="w-4 h-4" />
+                      Onde está a {ps?.name || sitterConfig.sitterName}? Acompanhe ao vivo
+                    </p>
+                    <LiveWalkMap
+                      visitId={lastVisit.id}
+                      petName={pet.name}
+                      sitterPhotoUrl={ps?.logo_url || profileImage}
+                      sitterName={ps?.name || sitterConfig.sitterName}
+                      isOnTheWay
+                      destinationLat={pet.latitude}
+                      destinationLng={pet.longitude}
+                      petPhotoUrl={pet.photo_url}
+                    />
                   </div>
                 )}
 
@@ -419,8 +844,9 @@ const TutorDashboard = () => {
                     </span>
                   </div>
                   <button
+                    type="button"
                     onClick={() => setSelectedChat(selectedChat?.id === pet.id ? null : pet)}
-                    className="absolute bottom-3 left-3 bg-primary text-primary-foreground px-3 py-1.5 rounded-full text-xs font-bold shadow-sm flex items-center gap-1.5 hover:scale-105 transition-transform"
+                    className="absolute bottom-3 left-3 bg-primary text-primary-foreground px-4 py-2.5 rounded-full text-xs font-bold shadow-sm flex items-center gap-1.5 hover:scale-105 transition-transform min-h-[44px] touch-manipulation cursor-pointer"
                   >
                     💬 Chat
                   </button>
@@ -438,7 +864,8 @@ const TutorDashboard = () => {
                     <Link
                       to={`/pet/${pet.id}`}
                       target="_blank"
-                      className="flex items-center gap-1.5 bg-primary/10 text-primary px-3 py-1.5 rounded-full text-xs font-heading font-bold hover:bg-primary/20 transition-colors"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-1.5 bg-primary/10 text-primary px-4 py-2.5 rounded-full text-xs font-heading font-bold hover:bg-primary/20 transition-colors min-h-[44px] touch-manipulation"
                     >
                       <QrCode className="w-3.5 h-3.5" />
                       Cartão Digital
@@ -573,6 +1000,7 @@ const TutorDashboard = () => {
                       <div className="space-y-3">
                         {petVisits.slice(0, 5).map((visit, i) => {
                           const photos = visitPhotos[visit.id] || [];
+                          const report = visitReports[visit.id];
                           return (
                             <div key={visit.id} className={i > 0 ? "border-t border-border pt-3" : ""}>
                               <p className="text-sm font-heading font-bold text-foreground">
@@ -583,6 +1011,14 @@ const TutorDashboard = () => {
                                 })}
                                 <span className="text-xs font-normal text-muted-foreground ml-2">{visit.duration}min</span>
                               </p>
+                              {report?.notes && (
+                                <div className="mt-2 p-3 rounded-xl bg-primary/5 border border-primary/20">
+                                  <p className="text-[10px] font-heading font-bold text-primary uppercase tracking-wide mb-1">
+                                    {report.ai_generated ? "✨ Relatório da visita" : "📋 Relatório"}
+                                  </p>
+                                  <p className="text-sm text-foreground leading-relaxed">{report.notes}</p>
+                                </div>
+                              )}
                               <div className="grid grid-cols-2 gap-1 mt-1.5 text-xs text-muted-foreground">
                                 <span>🍽️ {visit.food_status}</span>
                                 <span>💧 {visit.water_status}</span>
@@ -601,6 +1037,80 @@ const TutorDashboard = () => {
                                         <img src={p.photo_url} alt="" className="w-full h-full object-cover" />
                                       </div>
                                     ))}
+                                  </div>
+                                </div>
+                              )}
+                              {(visitWalkTracks[visit.id] || []).length > 0 && (
+                                <div className="mt-3">
+                                  <p className="text-[10px] text-muted-foreground flex items-center gap-1 mb-1.5"><MapPin className="w-3 h-3" /> Mapa do passeio</p>
+                                  <WalkMap tracks={visitWalkTracks[visit.id] || []} className="mt-1" />
+                                  {(() => {
+                                    const evts = (visitEvents[visit.id] || []).filter((e: any) => e.event_type === "walk_start" || e.event_type === "walk_end");
+                                    const startEvt = evts.find((e: any) => e.event_type === "walk_start");
+                                    const endEvt = evts.find((e: any) => e.event_type === "walk_end");
+                                    if (startEvt || endEvt) {
+                                      return (
+                                        <p className="text-[10px] text-muted-foreground mt-1.5">
+                                          {startEvt && `Início: ${new Date(startEvt.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`}
+                                          {startEvt && endEvt && " • "}
+                                          {endEvt && `Fim: ${new Date(endEvt.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`}
+                                        </p>
+                                      );
+                                    }
+                                    return null;
+                                  })()}
+                                </div>
+                              )}
+                              {visitCertificates[visit.id] && (
+                                <div className="mt-3 p-3 rounded-xl bg-primary/5 border border-primary/20">
+                                  <p className="text-[10px] font-heading font-bold text-primary uppercase tracking-wide mb-2 flex items-center gap-1.5">
+                                    <Award className="w-3.5 h-3.5" /> Certificado do passeio
+                                  </p>
+                                  <img
+                                    src={visitCertificates[visit.id].certificate_image_url}
+                                    alt="Certificado"
+                                    className="w-full rounded-lg border border-border mb-2 max-h-48 object-cover object-top"
+                                  />
+                                  <div className="flex gap-2 flex-wrap">
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="rounded-xl gap-1.5 text-xs h-8"
+                                      onClick={() => {
+                                        const a = document.createElement("a");
+                                        a.href = visitCertificates[visit.id].certificate_image_url;
+                                        a.download = `certificado-passeio-${pet.name}-${visit.date}.png`;
+                                        a.click();
+                                      }}
+                                    >
+                                      <Download className="w-3.5 h-3.5" /> Baixar
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="rounded-xl gap-1.5 text-xs h-8"
+                                      onClick={() => {
+                                        const url = `${window.location.origin}/certificate/${visitCertificates[visit.id].share_token}`;
+                                        navigator.clipboard.writeText(url);
+                                        if (navigator.share) {
+                                          navigator.share({
+                                            title: `Certificado de passeio - ${pet.name}`,
+                                            url,
+                                            text: `${pet.name} realizou um passeio incrível! Confira o certificado.`,
+                                          }).catch(() => {});
+                                        }
+                                      }}
+                                    >
+                                      <Share2 className="w-3.5 h-3.5" /> Compartilhar
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="rounded-xl gap-1.5 text-xs h-8"
+                                      onClick={() => navigate(`/certificate/${visitCertificates[visit.id].share_token}`)}
+                                    >
+                                      <ExternalLink className="w-3.5 h-3.5" /> Ver link
+                                    </Button>
                                   </div>
                                 </div>
                               )}
@@ -635,8 +1145,19 @@ const TutorDashboard = () => {
 
       {/* Chat Widget */}
       {selectedChat && user?.email && (
-        <PetChat petId={selectedChat.id} senderType="tutor" senderEmail={user.email} petName={selectedChat.name} tutorName={selectedChat.tutor_name || user.email} sitterName="Giovanna" />
+        <PetChat
+          key={selectedChat.id}
+          petId={selectedChat.id}
+          senderType="tutor"
+          senderEmail={user.email}
+          petName={selectedChat.name}
+          tutorName={selectedChat.tutor_name || user.email}
+          defaultOpen={true}
+        />
       )}
+
+      {/* Bottom Navigation (app / mobile) */}
+      <BottomNavigation variant="tutor" />
     </div>
   );
 };

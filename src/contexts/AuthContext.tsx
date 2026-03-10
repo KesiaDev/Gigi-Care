@@ -9,6 +9,7 @@ interface AuthContextType {
   isAdmin: boolean;
   login: (email: string, password: string) => Promise<void>;
   signup: (email: string, password: string) => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
   logout: () => Promise<void>;
   isAuthenticated: boolean;
 }
@@ -24,13 +25,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [isAdmin, setIsAdmin] = useState(false);
 
   const checkAdmin = async (userId: string) => {
-    const { data } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", userId)
-      .eq("role", "admin")
-      .maybeSingle();
-    setIsAdmin(!!data);
+    const [rolesRes, petsitterRes] = await Promise.all([
+      supabase.from("user_roles").select("role").eq("user_id", userId).eq("role", "admin").maybeSingle(),
+      supabase.from("petsitters").select("id").eq("owner_id", userId).maybeSingle(),
+    ]);
+    setIsAdmin(!!rolesRes.data || !!petsitterRes.data);
   };
 
   useEffect(() => {
@@ -60,12 +59,23 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const login = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const emailTrimmed = (email || "").trim();
+    if (!emailTrimmed || !password) throw new Error("Preencha e-mail e senha.");
+    const { error } = await supabase.auth.signInWithPassword({ email: emailTrimmed, password });
     if (error) throw error;
   };
 
   const signup = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signUp({ email, password });
+    const emailTrimmed = (email || "").trim();
+    if (!emailTrimmed || !password) throw new Error("Preencha e-mail e senha.");
+    const { error } = await supabase.auth.signUp({ email: emailTrimmed, password });
+    if (error) throw error;
+  };
+
+  const resetPassword = async (email: string) => {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/login/tutor`,
+    });
     if (error) throw error;
   };
 
@@ -78,7 +88,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, isAdmin, login, signup, logout, isAuthenticated: !!session }}>
+    <AuthContext.Provider value={{ user, session, loading, isAdmin, login, signup, resetPassword, logout, isAuthenticated: !!session }}>
       {children}
     </AuthContext.Provider>
   );

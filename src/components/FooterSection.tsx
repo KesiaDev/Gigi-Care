@@ -1,50 +1,75 @@
 import { Instagram } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { useSitterSettings } from "@/hooks/useSitterSettings";
 
 const FooterSection = () => {
+  const { t } = useTranslation();
+  const { settings } = useSitterSettings();
+  const whatsappLink = settings.whatsapp ? `https://wa.me/${settings.whatsapp}` : "#";
+
   return (
-    <footer className="bg-foreground text-primary-foreground section-padding py-12">
-      <div className="max-w-6xl mx-auto text-center">
-        <h3 className="font-heading font-bold text-2xl mb-4">Giovanna Trindade</h3>
-        <p className="text-primary-foreground/70 mb-6">Pet Sitter | Estudante de Medicina Veterinária</p>
+    <footer className="relative bg-foreground text-primary-foreground section-padding py-12 overflow-hidden">
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_right,_hsl(var(--primary)/0.15)_0%,_transparent_50%)]" />
+      <div className="relative max-w-6xl mx-auto text-center">
+        <h3 className="font-heading font-bold text-2xl mb-4">{settings.fullName}</h3>
+        <p className="text-primary-foreground/70 mb-6">{settings.footerSubtitle ?? "Pet Sitter"}</p>
 
         <div className="flex justify-center gap-6 mb-6">
-          <a
-            href="https://www.instagram.com/gigistudy.vet/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-12 h-12 rounded-full bg-primary-foreground/10 flex items-center justify-center hover:bg-primary-foreground/20 transition-colors"
-            aria-label="Instagram"
-          >
-            <Instagram className="w-5 h-5" />
-          </a>
-          <a
-            href="https://wa.me/5543991779992"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-12 h-12 rounded-full bg-primary-foreground/10 flex items-center justify-center hover:bg-primary-foreground/20 transition-colors"
-            aria-label="WhatsApp"
-          >
-            <span className="text-lg">💬</span>
-          </a>
+          {settings.instagramUrl && (
+            <a
+              href={settings.instagramUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 hover:scale-110 transition-all duration-200"
+              aria-label="Instagram"
+            >
+              <Instagram className="w-5 h-5" />
+            </a>
+          )}
+          {settings.whatsapp && (
+            <a
+              href={whatsappLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 hover:scale-110 transition-all duration-200"
+              aria-label="WhatsApp"
+            >
+              <span className="text-lg">💬</span>
+            </a>
+          )}
         </div>
 
-        <p className="text-primary-foreground/50 text-sm mb-2">📍 Londrina - PR</p>
+        {settings.location && (
+          <p className="text-primary-foreground/50 text-sm mb-2">📍 {settings.location}</p>
+        )}
         <p className="text-primary-foreground/40 text-xs mb-4">
-          Feito com amor para cães e gatos 💛
+          {t("made_with_love")} 💛
         </p>
-        <div className="flex justify-center gap-4">
+        <div className="flex justify-center gap-4 flex-wrap">
           <Link
-            to="/tutor/login"
+            to="/privacy"
             className="text-primary-foreground/60 text-xs hover:text-primary-foreground/80 transition-colors underline"
           >
-            Portal do Tutor
+            {t("privacy_policy")}
           </Link>
           <Link
-            to="/admin/login"
+            to="/delete-account"
+            className="text-primary-foreground/60 text-xs hover:text-primary-foreground/80 transition-colors underline"
+          >
+            Excluir conta
+          </Link>
+          <Link
+            to="/login/tutor"
+            className="text-primary-foreground/60 text-xs hover:text-primary-foreground/80 transition-colors underline"
+          >
+            {t("tutor_portal")}
+          </Link>
+          <Link
+            to="/login/admin"
             className="text-primary-foreground/50 text-xs hover:text-primary-foreground/70 transition-colors underline"
           >
-            Acesso Adm
+            {t("admin_access")}
           </Link>
         </div>
       </div>
