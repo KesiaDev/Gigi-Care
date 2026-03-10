@@ -14,7 +14,11 @@ serve(async (req) => {
   try {
     const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
     if (!RESEND_API_KEY) {
-      throw new Error("RESEND_API_KEY not configured");
+      console.warn("RESEND_API_KEY not configured – email notifications disabled");
+      return new Response(
+        JSON.stringify({ error: "RESEND_API_KEY not configured", skipped: true }),
+        { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     const { to, petName, type, title, message, brandName = "Pet Sitter" } = await req.json();

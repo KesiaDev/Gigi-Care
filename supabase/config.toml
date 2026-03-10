@@ -2,3 +2,9 @@ project_id = "gnnldvqcznudycvojwgy"
 
 [functions.send-notification-email]
 verify_jwt = false
+
+[functions.generate-visit-report]
+verify_jwt = false
+
+[functions.generate-pet-story]
+verify_jwt = false
